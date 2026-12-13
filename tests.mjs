@@ -116,6 +116,35 @@ test("The five studies differ in direction, shoulder, impact and spill", () => {
     assert.ok(row("split", 0)[38] > 2 * row("split", x)[38]);
   }
 });
+test("Queen’s spills without pulling its crest, face or Ride camera forward", () => {
+  const preset = waves.find((w) => w.shape === "crumble");
+  const tracks = [[], [], []];
+  for (let i = 0; i <= 1440; i++) {
+    const s = { ...preset, phase: i / 1440, pan: 0, tilt: 0, rideFov: 67 };
+    const line = profile(s, envelope(s), 0);
+    tracks[0].push(line[30]);
+    tracks[1].push(line[12]);
+    tracks[2].push(getView(s, "ride", 16 / 9, null).pos[2]);
+  }
+  for (const values of tracks) {
+    assert.ok(Math.max(...values) - Math.min(...values) < 0.4);
+    for (let i = 1; i < values.length; i++)
+      assert.ok(Math.abs(values[i] - values[i - 1]) < 0.002);
+  }
+  // Even at maximum curl, the spill should run over a sloping face.
+  for (const h of [1.3, 5])
+    for (const curl of [0.1, 1.16]) {
+      for (let i = 0; i < 48; i++) {
+        const s = { ...preset, h, curl, phase: i / 48 };
+        const frame = envelope(s);
+        for (const x of [-5, -2, 0, frame.pocket, 2, 5]) {
+          const line = profile(s, frame, x);
+          for (let j = 2; j <= 36; j += 2) assert.ok(line[j] < line[j - 2]);
+          assert.equal(landing(line)[2], 0);
+        }
+      }
+    }
+});
 test("An airborne lip makes no splash, then the impact reaches the trough and subsides", () => {
   const jet = row("barrel", -0.5);
   const [z, y, power] = landing(jet);

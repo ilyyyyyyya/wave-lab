@@ -78,6 +78,7 @@ export function getView(s, mode, aspect, film) {
       0.09 * sin(a * 2);
     if (s.shape === "split") x = Math.max(0, f.pocket - 0.45 * s.peel);
     if (s.shape === "wall") x = -1.4;
+    if (s.shape === "crumble") x = -0.44 - 0.44 * cos(a);
     const row = profile(s, f, x),
       base = row[7];
     let z =
@@ -87,7 +88,12 @@ export function getView(s, mode, aspect, film) {
     let y =
       mix(base, row[31], mix(0.65, 0.394, smooth(0.52, 1, s.curl))) +
       0.024 * sin(a * 4);
-    if (s.shape) {
+    if (s.shape === "crumble") {
+      // Stay off the shoulder as the whitewater passes. Following the
+      // foam would also follow its return to the start of the loop.
+      y = mix(base, row[31], 0.63) + 0.008 * sin(a * 2);
+      z = row[12] + 0.53 * f.scale;
+    } else if (s.shape) {
       // As the lip drops below eye level, move into the opening between
       // the steep face and the falling sheet.
       const fall =

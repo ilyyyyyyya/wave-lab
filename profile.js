@@ -47,7 +47,57 @@ export function envelope(s) {
   };
 }
 
+// A spilling breaker keeps its face as the foam runs down it. The moving
+// edge of the whitewater never pulls the water surface towards the beach.
+function spillingProfile(s, { a, peak, pocket, scale }, x, buf, idx) {
+  const away = smooth(3.2, 7.95, Math.abs(x));
+  const curl = smooth(0.1, 1.16, s.curl);
+  const d = x + 0.38 * cos(a);
+  const rise =
+    (s.h / 3) ** 0.63 *
+    (0.68 + 0.32 * peak) *
+    (0.44 +
+      0.56 * exp(-0.105 * d * d) +
+      0.022 * sin(2.5 * x + 3 * a) +
+      0.009 * sin(5.8 * x + 5 * a));
+  const offset =
+    0.07 * sin(a - 1.2) + 0.032 * sin(1.8 * x + 2 * a) - 0.032 * d * d;
+  const width = scale * (1 + 0.018 * sin(1.4 * x + 2 * a));
+  // Steepen the upper face as curl increases, always keeping the crest
+  // behind the slope. Both sides of the ridge meet with a horizontal tangent.
+  const push = 0.27 * (curl - 0.5) + 0.08 * (peak - 0.7);
+  function point(j, z, y) {
+    buf[idx + 2 * j] = mix(offset + width * z, 3.5 - j / 3, away);
+    buf[idx + 2 * j + 1] = 0.185 + (y - 0.185) * rise * (1 - away);
+  }
+  point(0, 3, 0.185);
+  point(1, 1.8, 0.185);
+  point(2, 1.34, 0);
+  point(3, 0.87, 0);
+  point(4, 0.55, 0);
+  point(5, 0.26, 0.18);
+  point(6, 0.105 + 0.24 * push, 0.41);
+  point(7, 0.005 + 0.46 * push, 0.56);
+  point(8, -0.05 + 0.66 * push, 0.68);
+  point(9, -0.09 + 0.8 * push, 0.76);
+  point(10, -0.12 + 0.9 * push, 0.82);
+  point(11, -0.15 + push, 0.88);
+  point(12, -0.18 + push, 0.92);
+  point(13, -0.21 + push, 0.96);
+  point(14, -0.26 + push, 1);
+  point(15, -0.36 + push, 1);
+  point(16, -1.2, 1);
+  point(17, -2.55, 0.185);
+  point(18, -4.2, 0.185);
+  const side = (x - pocket + 0.09 * sin(3.5 * x + 3 * a)) / s.peel;
+  const spill = smooth(0.61, -0.66, side) * smooth(-3.2, -1.5, side);
+  buf[idx + 38] = (0.08 + 0.11 * curl) * (1 - away);
+  buf[idx + 39] = spill * smooth(0.18, 0.77, peak) * (1 - away);
+  return buf;
+}
+
 export function profile(s, frame, x, buf = new Float32Array(40), idx = 0) {
+  if (s.shape === "crumble") return spillingProfile(s, frame, x, buf, idx);
   const { a, peak, pocket, strength, scale } = frame;
   const d = x - pocket;
   const shape = s.shape;

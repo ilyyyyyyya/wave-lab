@@ -1,3 +1,4 @@
+import { createDock } from "./lab-controls.js";
 import { routeLabels } from "./travel.js";
 import { ocean } from "./ocean.js";
 import { getView, section } from "./view.js";
@@ -16,9 +17,10 @@ const icons = {
   storm:
     "M7 15H6a4 4 0 0 1-.6-8A6 6 0 0 1 17 6a4.5 4.5 0 0 1 .5 9H16M9 18l-1.5 3M14 18l-1.5 3",
   moon: "M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z",
-  orbit: "M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M3 18C-4 11 20 0 21 6S4 22 3 18Z",
+  orbit:
+    "M18.4 11.9a6.4 6.4 0 1 1-12.8.2 6.4 6.4 0 0 1 12.8-.2 M12 5.6C6.3 7.7.5 13.5 1.9 16.4c1.3 2.7 7.4 1 12.1-1.9C19.6 11 23.2 6.8 22 5c-.8-1.2-3.3-1.1-6.2-.1",
   sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2 M12 21v2 M1 12h2 M21 12h2 M4 4l2 2 M18 18l2 2 M20 4l-2 2 M6 18l-2 2",
-  ride: "M3 17Q10 4 19 7C9 8 11 22 21 17M3 21H16",
+  ride: "M2 18c5-1 6-13 15-13 2.5 0 4 1.1 5 3.4-4.5-2.1-8.6.7-8.6 4.7S17 19 22 19H7",
   slice: "M12 2L22 7 12 12 2 7Z M2 12L12 17 22 12 M2 17L12 22 22 17",
   sliders:
     "M2 7h4m4 0h12M2 17h12m4 0h4 M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0 M18 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0",
@@ -161,13 +163,6 @@ function choice(node, items, index, fn) {
   items.forEach((v, i) => {
     const b = document.createElement("button");
     b.innerHTML = (v.icon ? svg(v.icon, "0 0 64 28") : "") + (v.name || v);
-    if (v.type) {
-      const type = document.createElement("small");
-      type.textContent = v.type;
-      b.append(type);
-      b.title = "Inspired by " + v.detail;
-      b.setAttribute("aria-description", v.weather + ". " + b.title);
-    }
     select(b, i === index);
     b.onclick = () => {
       for (let x of row.children) select(x, x === b);
@@ -342,11 +337,11 @@ function layout() {
   id("info").hidden = lab;
   id("lesson").hidden = lab;
   types.hidden = !lab;
-  types.replaceChildren();
+  dock.close();
   if (lab) {
     id("filmActions").before(id("views"));
-    choice(types, waves, s.waveIndex, selectExample);
     selectExample(s.waveIndex);
+    dock.sync();
     if (sound) {
       sound = false;
       audio.enable(false);
@@ -383,7 +378,11 @@ function go() {
   if (!isLab()) {
     s.shape = undefined;
     s.right = false;
-    if (wasLab) palette(0);
+    if (wasLab) {
+      palette(0);
+      s.speed = 0.65;
+      speedLabel();
+    }
   }
   if (isLab()) {
     s.phase = 0.418;
@@ -448,6 +447,7 @@ function reveal() {
     reveal.timer = setTimeout(() => document.body.classList.add("idle"), 1700);
 }
 function focus(on) {
+  dock.close();
   hidePop();
   clean = on;
   placeTimeline();
@@ -806,6 +806,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (e.key === "Escape") {
+    if (dock.close(true)) return;
     if (clean) focus(false);
     else if (opened) hidePop();
     else if (isBreak()) changeView("orbit");
@@ -817,9 +818,10 @@ window.onkeydown = (e) => {
   ) {
     e.preventDefault();
     pause(playing);
-  } else if (isBreak() && !clean && ["o", "r", "s"].includes(e.key))
+  } else if (isBreak() && !clean && ["o", "r", "s"].includes(e.key)) {
+    dock.close();
     changeView({ o: "orbit", r: "ride", s: "slice" }[e.key]);
-  else if (e.key.startsWith("Arrow") && e.target.matches("canvas")) {
+  } else if (e.key.startsWith("Arrow") && e.target.matches("canvas")) {
     e.preventDefault();
     move(
       e.key === "ArrowLeft" ? -20 : e.key === "ArrowRight" ? 20 : 0,
@@ -984,6 +986,7 @@ function tick(now) {
         Math.sqrt((isBoard() ? 1500000 : 2020000) / (w * h)),
       ) * (run ? Math.sqrt(quality) : 1);
     draw(Math.round(w * ratio), Math.round(h * ratio));
+    if (isLab() && !clean) dock.draw();
     id("loading").hidden = !!webgl;
   }
   requestAnimationFrame(tick);
@@ -996,6 +999,20 @@ dark.onchange = () => {
   dirty = true;
 };
 document.fonts.ready.then(() => (dirty = true));
+const dock = createDock(id("waveTypes"), s, {
+  choose: selectExample,
+  light: palette,
+  view: changeView,
+  mode: () => mode,
+  pause,
+  playing: () => playing,
+  redraw: () => {
+    dirty = true;
+  },
+  svg,
+  icons,
+  fill,
+});
 const webgl = sea.getContext("webgl2", { antialias: true });
 palette(0);
 setCut();

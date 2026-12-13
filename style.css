@@ -558,7 +558,7 @@ dialog p {
   .board #tools button:hover {
     background: var(--soft);
   }
-  #stage:not(.board) #bottom button:not(.on):hover,
+  body:not(.simulator) #stage:not(.board) #bottom button:not(.on):hover,
   #top button:hover {
     background: #fff3;
   }
@@ -918,7 +918,7 @@ dialog p {
 /* The simulator is a separate, edge-to-edge route. Keep the water interactive
    between the control groups and keep all controls clear of the safe areas. */
 .simulator {
-  --edge: clamp(18px, 2.55vw, 44px);
+  --edge: clamp(16px, 2.2vw, 32px);
   background: #0b3541;
   overscroll-behavior: none;
   overflow: hidden;
@@ -934,9 +934,7 @@ dialog p {
   min-height: 0;
 }
 .simulator #stage:after {
-  background:
-    linear-gradient(180deg, rgba(4, 24, 40, 0.42), transparent 19%),
-    linear-gradient(0deg, rgba(0, 16, 29, 0.58), transparent 22%);
+  background: none;
 }
 .simulator #top,
 .simulator #bottom {
@@ -956,9 +954,6 @@ dialog p {
   bottom: calc(env(safe-area-inset-bottom) + var(--edge));
   justify-content: center;
 }
-#waveTypes {
-  width: min(100%, clamp(510px, 44vw, 624px));
-}
 #labBrand {
   --mark: clamp(24px, 2.25vw, 34px);
   pointer-events: auto;
@@ -966,7 +961,6 @@ dialog p {
   align-items: center;
   color: white;
   gap: 15px;
-  filter: drop-shadow(0 1px 5px #07142440);
 }
 #labBrand img {
   display: block;
@@ -976,8 +970,7 @@ dialog p {
 }
 #labBrand span {
   /* Align the capitals with the round letters below the f ascender. */
-  position: relative;
-  padding: calc(var(--mark) * 0.22) 0 0 15px;
+  padding-top: calc(var(--mark) * 0.22);
   text-box: trim-both cap alphabetic;
   text-transform: uppercase;
   letter-spacing: 0.19em;
@@ -986,78 +979,534 @@ dialog p {
   line-height: 1.25;
   white-space: nowrap;
 }
-#labBrand span::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  height: calc(var(--mark) * 0.66);
-  top: 50%;
-  transform: translateY(-50%);
-  border-left: 1px solid #ffffff73;
+.simulator #top #filmActions #film {
+  text-shadow: none;
+}
+.simulator #top #filmActions #film svg {
+  filter: none;
 }
 .simulator #views,
-#waveTypes .choices,
+#labDock,
+.labPanel,
 #player button {
-  border: 1px solid #ffffff42;
-  box-shadow: 0 4px 18px #02132213;
-  background: rgba(6, 24, 36, 0.55);
-  -webkit-backdrop-filter: blur(20px) saturate(1.15);
-  backdrop-filter: blur(20px) saturate(1.15);
+  border: 1px solid #ffffff30;
+  background: rgba(17, 20, 28, 0.75);
+  -webkit-backdrop-filter: blur(22px) saturate(1.15);
+  backdrop-filter: blur(22px) saturate(1.15);
+  color: #fff;
 }
 .simulator #views {
   pointer-events: auto;
   bottom: auto;
+  border-radius: 40px;
+  gap: 0;
 }
-.simulator #views button,
-#waveTypes button {
-  background: none;
+.simulator #top #views button {
   color: #fff;
+  background: none;
+  border: 0;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border: none;
-  font-weight: 500;
   height: 36px;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    transform 0.17s;
+  border-radius: 30px;
+  padding: 0 16px;
+  font-weight: 480;
 }
-.simulator #views button {
-  padding: 0 15px;
+.simulator #top #views button.on {
+  background: white;
+  color: #10141a;
 }
-.simulator #top #views .on,
-.simulator #bottom #waveTypes .on {
-  background: #fff;
-  color: #111;
+.simulator #top #views svg,
+#waveTypes svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
 }
-#waveTypes .choices {
-  padding: 5px;
-  border-radius: 17px;
-  gap: 2px;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.simulator :focus-visible {
+  outline: 2px solid #fff7d6;
+  outline-offset: 2px;
 }
-#waveTypes button {
-  padding: 7px 1px;
-  height: 78px;
-  line-height: 1.1;
-  border-radius: 12px;
-  flex-direction: column;
-  gap: 4px;
-  font-size: clamp(12px, 1vw, 14px);
-  min-width: 0;
+#waveTypes {
+  max-width: 100%;
+  color: white;
+  font-size: 14px;
+  font-weight: 460;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
 }
 #waveTypes small {
-  color: inherit;
   margin: 0;
-  font-size: 0.85em;
-  opacity: 0.76;
+  display: block;
+  color: #ffffffb8;
+  font-size: 12px;
   font-weight: 420;
 }
-#waveTypes button svg {
-  width: min(50px, 80%);
-  height: 24px;
-  stroke-width: 1.85;
+#waveTypes button {
+  min-width: 0;
+  letter-spacing: inherit;
+}
+#labDock {
+  display: flex;
+  padding: 5px;
+  align-items: center;
+  gap: 3px;
+  border-radius: 19px;
+  box-shadow: 0 3px 16px #03081918;
+}
+#labDock button {
+  border-radius: 14px;
+  height: 52px;
+  padding: 0 13px;
+  font-size: 13px;
+  gap: 8px;
+}
+#labDock button[aria-expanded="true"] {
+  background: #ffffff14;
+  box-shadow: inset 0 0 0 1.5px #fff7df;
+}
+#labDock .labPicker {
+  padding: 5px 12px 5px 5px;
+  gap: 11px;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 14px;
+  width: clamp(183px, 16vw, 222px);
+}
+#labDock .labPicker svg {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  color: #ffffffc9;
+  transition: transform 0.16s var(--ease);
+}
+#labDock .labPicker[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+#labDock small {
+  margin-bottom: 1px;
+}
+#labWave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  gap: 12px;
+  margin: 0 4px;
+  height: 30px;
+  border-inline: 1px solid #ffffff2b;
+}
+#stage #waveTrace,
+#stage #inspectPlot {
+  position: static;
+  inset: auto;
+  pointer-events: none;
+  display: block;
+  width: 56px;
+  height: 34px;
+}
+#stage #inspectPlot {
+  width: 100%;
+  height: 150px;
+}
+.photo {
+  display: block;
+  background: #26374a url(wave-previews.webp) no-repeat;
+  background-size: 500% 700%;
+  border-radius: 8px;
+  position: relative;
+  aspect-ratio: 16/9;
+  box-shadow: inset 0 0 0 1px #ffffff0c;
+}
+#labDock .photo {
+  flex: none;
+  width: 68px;
+  border-radius: 10px;
+}
+.labPanel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: min(100%, 306px);
+  padding: 14px 16px 16px;
+  max-height: calc(
+    100dvh - var(--edge) * 2 - 136px - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom)
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color-scheme: dark;
+  background-color: #11141def;
+  border-radius: 19px;
+  font-size: 13px;
+  box-shadow: 0 6px 26px #0002;
+}
+.panelTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 21px;
+  margin-bottom: 16px;
+  font-weight: 580;
+  font-size: 15px;
+}
+#waveTypes .panelTitle button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin-right: -7px;
+  color: #fffe;
+  border-radius: 50%;
+}
+#waveTypes .panelTitle svg {
+  width: 16px;
+  height: 16px;
+}
+#breakMenu,
+#lightMenu {
+  margin-inline: auto;
+  left: 0;
+  width: min(100%, 790px);
+}
+#lightMenu {
+  width: min(100%, 1000px);
+  padding: 12px;
+}
+#lightMenu .panelTitle {
+  display: none;
+}
+.labGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+#lightMenu .labGrid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+#waveTypes .labGrid button {
+  display: block;
+  text-align: left;
+  height: auto;
+  padding: 0;
+  position: relative;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 440;
+  border-radius: 9px;
+  color: #ffffffda;
+}
+.labGrid button span + span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 3px;
+  padding: 8px 2px 0;
+}
+.labGrid button[aria-pressed="true"] .photo {
+  outline: 1.7px solid white;
+  outline-offset: 1.5px;
+}
+.labGrid button[aria-pressed="true"] .photo::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: white;
+  box-shadow: 0 1px 3px #0003;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border-radius: 50%;
+}
+#waveTypes .labGrid button[aria-pressed="true"] {
+  color: white;
+}
+#waveTypes .labGrid button:focus-visible {
+  outline-offset: 4px;
+}
+#motionMenu .labGrid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  border-bottom: 1px solid #ffffff20;
+  padding-bottom: 16px;
+  margin-bottom: 9px;
+}
+#motionMenu .photo {
+  background-image: url(motion-previews.webp);
+  background-size: 2000% 700%;
+}
+#motionMenu .photo + span {
+  position: absolute;
+  inset: 0;
+  align-items: flex-end;
+  background: linear-gradient(transparent 42%, #070d1be0);
+  color: white;
+  padding: 7px 9px;
+  font-size: 12px;
+  border-radius: inherit;
+}
+.labRange {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 78px minmax(0, 1fr) 50px;
+  color: #ffffffea;
+  font-weight: 420;
+}
+.labRange output {
+  color: white;
+  background: #ffffff0a;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-weight: 440;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.labRange input[type="range"] {
+  --fill: #fff;
+  --track: #ffffff33;
+  height: 36px;
+  min-width: 0;
+}
+.labRange input::-webkit-slider-thumb {
+  width: 11px;
+  height: 11px;
+}
+.labRange input::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+}
+#waveTypes .panelAction {
+  width: 100%;
+  height: 36px;
+  background: #ffffff12;
+  margin-top: 10px;
+}
+#waveTypes .panelAction svg {
+  width: 16px;
+  height: 16px;
+}
+#inspectMenu p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #fff;
+  margin: 13px 0 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .labPanel:not([hidden]) {
+    animation: arrive 0.21s var(--ease);
+  }
+}
+@media (hover: hover) {
+  .simulator #top #views button:not(.on):hover,
+  #labDock button:hover,
+  #waveTypes .panelTitle button:hover,
+  #waveTypes .panelAction:hover {
+    background: #ffffff17;
+  }
+  #waveTypes .labGrid button:hover {
+    background: #ffffff0f;
+    box-shadow: 0 0 0 4px #ffffff0f;
+    color: white;
+  }
+  #film:hover svg {
+    transform: scale(1.1);
+  }
+  #player button:hover {
+    background: #0c2136bb;
+  }
+}
+@media (max-width: 960px) {
+  #labWave {
+    display: none;
+  }
+  #labDock .labPicker {
+    width: 178px;
+    gap: 8px;
+  }
+  #labDock button {
+    padding: 0 10px;
+  }
+  #labDock .photo {
+    width: 58px;
+  }
+}
+@media (max-width: 760px) {
+  .simulator {
+    --edge: 16px;
+  }
+  #labBrand {
+    --mark: 24px;
+    gap: 11px;
+  }
+  #labBrand span {
+    font-size: 10px;
+  }
+  .simulator #top #views {
+    top: 54px;
+  }
+  .simulator #top #views button {
+    padding: 0 13px;
+  }
+  .simulator #top #views svg {
+    display: block;
+  }
+  .labPanel {
+    margin-inline: auto;
+    left: 0;
+    max-height: calc(
+      100dvh - 212px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+  #labDock .labPicker {
+    width: 156px;
+    font-size: 13px;
+    gap: 7px;
+    padding: 4px 7px 4px 4px;
+  }
+  #labDock .photo {
+    width: 49px;
+  }
+  #labDock button {
+    padding: 0 8px;
+    height: 46px;
+    gap: 5px;
+  }
+  #breakMenu .labGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #lightMenu .labGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #lightMenu {
+    padding: 14px;
+  }
+  #lightMenu .panelTitle {
+    display: flex;
+  }
+}
+@media (max-width: 620px) {
+  #labDock .labTool span {
+    display: none;
+  }
+  #labDock .labTool {
+    width: 40px;
+    height: 42px;
+  }
+  #labDock .labTool svg {
+    width: 19px;
+    height: 19px;
+  }
+  #labDock .labPicker {
+    width: 150px;
+  }
+}
+@media (max-width: 497px) {
+  .simulator {
+    --edge: 12px;
+  }
+  #waveTypes {
+    width: 100%;
+  }
+  #labDock {
+    gap: 1px;
+    padding: 4px;
+    border-radius: 16px;
+  }
+  #labDock .labTool {
+    width: 36px;
+  }
+  #labDock .labPicker {
+    width: auto;
+    flex: 1;
+    gap: 6px;
+    padding: 3px 4px;
+  }
+  #labDock .labPicker svg {
+    display: none;
+  }
+  #labDock .labPicker .photo {
+    width: clamp(30px, 9.2vw, 44px);
+    height: 30px;
+    border-radius: 7px;
+  }
+  #labDock button {
+    border-radius: 12px;
+  }
+  #labDock small {
+    font-size: 11px;
+  }
+  #labDock .labPicker {
+    font-size: 12px;
+  }
+  #breakMenu .labGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #lightMenu .labGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .labPanel {
+    bottom: calc(100% + 8px);
+  }
+  #waveTypes .labGrid button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 374px) {
+  #labDock .labPicker .photo {
+    display: none;
+  }
+  #labDock .labPicker {
+    padding-left: 8px;
+  }
+  #labDock .labTool {
+    width: 34px;
+  }
+  #lightMenu .labGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .simulator #top #views button {
+    padding: 0 10px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .simulator {
+    --edge: 12px;
+  }
+  #labBrand {
+    --mark: 20px;
+  }
+  #labBrand span {
+    font-size: 9px;
+    letter-spacing: 0.13em;
+  }
+  .simulator #top #views {
+    top: 0;
+  }
+  .simulator #top #views button {
+    padding: 0 9px;
+    height: 30px;
+  }
+  .simulator #top #views svg {
+    display: none;
+  }
+  .labPanel {
+    max-height: calc(
+      100dvh - 148px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+  #breakMenu .labGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #breakMenu small {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (max-width: 540px) and (orientation: landscape) {
+  #labBrand span {
+    display: none;
+  }
 }
 #player {
   position: absolute;
@@ -1082,119 +1531,6 @@ dialog p {
   width: 18px;
   height: 18px;
 }
-@media (hover: hover) {
-  .simulator #stage #views button:not(.on):hover,
-  .simulator #stage #bottom #waveTypes button:not(.on):hover {
-    background: #ffffff21;
-  }
-  #film:hover svg {
-    transform: scale(1.1);
-  }
-  #player button:hover {
-    background: #0c2136bb;
-  }
-}
-
-@media (max-width: 1080px) {
-  .simulator #views button {
-    padding: 0 11px;
-  }
-  #waveTypes button {
-    height: 68px;
-    font-size: 13px;
-    gap: 3px;
-  }
-  #waveTypes button svg {
-    width: 43px;
-  }
-}
-@media (max-width: 735px) {
-  .simulator #top #views {
-    top: 60px;
-  }
-  .simulator #labBrand {
-    gap: 11px;
-  }
-  #labBrand {
-    --mark: 24px;
-  }
-  #labBrand span {
-    font-size: 10px;
-    padding-left: 11px;
-  }
-  .simulator #top #views button {
-    padding: 0 12px;
-  }
-  .simulator #views svg {
-    display: block;
-  }
-  #waveTypes .choices {
-    padding: 4px;
-  }
-  .simulator #filmResult {
-    bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 90px);
-  }
-  #waveTypes button {
-    height: 64px;
-    gap: 3px;
-    font-size: clamp(11px, 3.1vw, 13px);
-  }
-  #waveTypes button svg {
-    height: 21px;
-  }
-}
-@media (max-width: 365px) {
-  .simulator {
-    --edge: 12px;
-  }
-  #waveTypes button {
-    height: 61px;
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .simulator {
-    --edge: 12px;
-  }
-  #labBrand {
-    --mark: 20px;
-  }
-  #labBrand span {
-    font-size: 9px;
-    letter-spacing: 0.13em;
-  }
-  .simulator #top #views {
-    top: 0;
-  }
-  .simulator #top #views button {
-    padding: 0 9px;
-    height: 30px;
-  }
-  .simulator #views svg {
-    display: none;
-  }
-  #waveTypes .choices {
-    gap: 2px;
-    padding: 3px;
-    border-radius: 11px;
-  }
-  #waveTypes button {
-    font-size: 11px;
-    height: 52px;
-    gap: 2px;
-    padding-block: 3px;
-    border-radius: 8px;
-  }
-  #waveTypes button svg {
-    height: 18px;
-    width: 32px;
-  }
-}
-@media (max-height: 520px) and (max-width: 540px) and (orientation: landscape) {
-  #labBrand span {
-    display: none;
-  }
-}
-
 /* A full-width scrub target with only the two-pixel elapsed line visible. */
 #stage > #progress {
   position: absolute;

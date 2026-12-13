@@ -67,7 +67,7 @@ function patterns() {
 }
 const common = `
 uniform sampler2D tex;
-uniform float faceScale,phase,clock,wind,chop,cut,section,kind,period,spread,compression,fetchWind,cloud,scale,exposure;
+uniform float faceScale,spilling,phase,clock,wind,chop,cut,section,kind,period,spread,compression,fetchWind,cloud,scale,exposure;
 uniform vec3 buoy,sun,deep,crest,skyLow,skyHigh,beam;
 const float tau=6.28318530718;
 float sat(float x){return clamp(x,0.,1.);}
@@ -202,7 +202,7 @@ void main(){
  // Carry aerated water away from its birth site and let it dissipate.
  // Only the trough can carry wash. Never extend it onto the outer sea.
  float wash=0., surge=0.;
- if(q>0. && q<1.25 && abs(x)<5.){
+ if(spilling<.5 && q>0. && q<1.25 && abs(x)<5.){
    float mask=smoothstep(.06,.33,q)*(1.-smoothstep(.96,1.25,q))*(1.-smoothstep(4.,5.,abs(x)));
    float width=clamp(scale,.65,1.22);
    float drift=.16*wrinkle+.071*rough+.028*grit;
@@ -229,8 +229,12 @@ void main(){
  // In spilling water the top breaks first and whitewater rolls down the face.
  float feather=(1.-smoothstep(.48,.77,k))*smoothstep(.015,.32,broken)*(1.-smoothstep(.6,1.,broken));
  white=max(white,feather*smoothstep(2.,4.3,q+.54*wrinkle)*(1.-smoothstep(4.85,5.35,q)));
+ if(spilling>.5){
+   float toe=mix(4.35,2.18,broken)+.98*wrinkle+.44*rough+.18*grit;
+   white=broken*smoothstep(toe-.5,toe+.46,q)*(1.-smoothstep(4.81,5.26,q));
+ }
  float crestBump=(wrinkle*.037+rough*.017+grit*.006)*chop;
- float bump=crestBump+surge+lip*(rough*.038+grit*.021)+(abs(rough)*.042+grit*.022+wrinkle*.115)*white;
+ float bump=crestBump+surge+lip*(rough*.038+grit*.021)+(abs(rough)*.042+grit*.022+wrinkle*.115)*white*mix(1.,.25,spilling);
  // Finer transverse ripples ride up the face and stretch over the crest.
  float sheetMask=smoothstep(1.,2.2,q)*(1.-smoothstep(5.1,5.8,q))*sheet;
  float ribs=noiseAt(flow*vec2(13.,1.7)+.024*wrinkle)-.5;
@@ -517,7 +521,14 @@ void main(){
  float power=smoothstep(.28,.79,meta.x);
  float size,alpha;
  vec2 p;
- if(v<.45){
+ if(spilling>.5){
+   // Fine droplets follow the rolling edge instead of erupting at the trough.
+   p=curve(i,4.22+.8*r-age*(.72+g));
+   u=x+age*(.08*(g-.5)-.05*wind);
+   p.y+=.005+age*(1.-age)*(.08+.13*g)*wind;
+   alpha=meta.y*(.04+.13*wind)*(1.-age);
+   size=.002+.025*r;
+ }else if(v<.45){
    p=curve(i,4.71+.48*r);
    float gust=.75+.29*sin(5.*x+phase*tau*6.)+.18*cos(12.*x+phase*tau*17.);
    float plume=smoothstep(.33,.65,r);
@@ -601,7 +612,7 @@ export function ocean(canvas, onReady) {
     table: { value: table },
     tex: { value: patterns() },
   };
-  for (let k of "faceScale phase clock wind chop cut section kind period spread compression fetchWind cloud scale exposure sun deep crest skyLow skyHigh beam px".split(
+  for (let k of "faceScale spilling phase clock wind chop cut section kind period spread compression fetchWind cloud scale exposure sun deep crest skyLow skyHigh beam px".split(
     " ",
   ))
     uniforms[k] = { value: 0 };
@@ -735,14 +746,17 @@ export function ocean(canvas, onReady) {
       return travel(s, w, h);
     }
     const frame = envelope(s);
+    const spilling = s.shape === "crumble";
     const hash = [s.phase, s.h, s.peel, s.curl, s.width, s.shape].join();
     if (!s.kind && hash !== last) {
       for (let i = 0; i < N; i++)
         profile(s, frame, (2 * span * i) / (N - 1) - span, buffer, i * 40);
-      impactHistory(s, trace);
-      for (let i = 0; i < trace.length; i++)
-        packed[i] = T.DataUtils.toHalfFloat(trace[i]);
-      landings.needsUpdate = true;
+      if (!spilling) {
+        impactHistory(s, trace);
+        for (let i = 0; i < trace.length; i++)
+          packed[i] = T.DataUtils.toHalfFloat(trace[i]);
+        landings.needsUpdate = true;
+      }
       table.needsUpdate = true;
       last = hash;
     }
@@ -758,6 +772,7 @@ export function ocean(canvas, onReady) {
     dome.position.copy(camera.position);
     for (const key in s) if (uniforms[key]) uniforms[key].value = s[key];
     uniforms.scale.value = frame.scale;
+    uniforms.spilling.value = spilling ? 1 : 0;
     uniforms.faceScale.value = s.shape ? (s.h / 3) ** 0.63 : 1;
     const omega = (2 * Math.PI) / s.period;
     uniforms.compression.value =
@@ -775,7 +790,8 @@ export function ocean(canvas, onReady) {
       marker.rotation.x = 0.14 * Math.sin(a);
       uniforms.buoy.value.copy(marker.position);
     }
-    fringe.visible = drops.visible = !s.kind && !s.section;
+    drops.visible = !s.kind && !s.section;
+    fringe.visible = drops.visible && !spilling;
     if (!s.kind) {
       const key = [hash, s.sun, s.section, s.cut, s.chop].join();
       if (lastLight !== key) {
