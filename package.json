@@ -1,6 +1,7 @@
 {
   "name": "wave-lab",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "bundle": "sh build.sh",

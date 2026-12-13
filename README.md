@@ -1,6 +1,12 @@
 # Foam · Wave Lab
 
-[Open Wave Lab](https://wave-lab-ilya.vercel.app/) or open index.html in a WebGL 2 browser. The simulator is the whole site. The Foam mark leads to [Foam](https://foam.ilyyya.com/). The previous seven-chapter guide is preserved in commit `436c0de`.
+Orbit a breaking wave, cut through its crest or ride inside the barrel. Wave Lab is an interactive WebGL 2 ocean simulator from [Foam](https://foam.ilyyya.com/).
+
+**[Open Wave Lab](https://wave-lab-ilya.vercel.app/)**
+
+Lovis Odin’s [Cloud Lab](https://cloud-lab-lovis.vercel.app/) inspired the camera controls, visual menus and cutaway view. [Explore the original Cloud Lab source](https://github.com/lovisdotio/cloud-lab).
+
+[![Pipeline curling over a hollow barrel in Wave Lab](preview.jpg)](https://wave-lab-ilya.vercel.app/)
 
 ## Explore
 
@@ -53,10 +59,16 @@ sh build.sh
 
 Vercel copies only the built bundles, page, stylesheet, assets and licences into dist. Open index.html directly for a local check. No development server is needed.
 
+The earlier seven-chapter guide is preserved in commit `436c0de`.
+
+## Licence
+
+Wave Lab’s original code is available under the [MIT licence](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the code.
+
+The Foam wordmark and favicon are separate brand assets. Replace them with your own when publishing a different product. Three.js, Inter Tight and Mediabunny retain their [MIT](three-license.txt), [SIL Open Font](font-license.txt) and [MPL 2.0](mediabunny-license.txt) licences.
+
 ## References and credits
 
 - Robert H. Stewart, [Shoaling Waves and Coastal Processes](https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Physical_Oceanography_%28Stewart%29/17%3A_Coastal_Processes_and_Tides/17.1%3A_Shoaling_Waves_and_Coastal_Processes).
 - Stefan Jeschke, Hermann Birkholz and Heidrun Schumann, [A procedural model for interactive animation of breaking ocean waves](https://dspace.zcu.cz/items/4ca43331-3d76-49df-a43f-fe5f2a548b06). Background for the procedural approach.
-- Inspired by [Cloud Lab](https://github.com/lovisdotio/cloud-lab). The wave model and ocean renderer were built for Foam.
 - [Mediabunny 1.66.7 source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.7.tgz) handles encoding and packaging. The [MPL 2.0 licence](mediabunny-license.txt) is included.
-- Foam wordmark, favicon and design conventions from Foam. Three.js and Inter Tight licences are included.

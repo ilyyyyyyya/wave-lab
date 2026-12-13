@@ -1,7 +1,7 @@
 {
   "framework": null,
   "installCommand": "",
-  "buildCommand": "mkdir -p dist && cp index.html style.css lab.js film-bundle.js foam.svg favicon.svg inter-tight.woff2 *-previews.webp *-license.txt dist/",
+  "buildCommand": "mkdir -p dist && cp LICENSE index.html style.css lab.js film-bundle.js foam.svg favicon.svg inter-tight.woff2 *-previews.webp *-license.txt dist/",
   "outputDirectory": "dist",
   "trailingSlash": false,
   "rewrites": [
