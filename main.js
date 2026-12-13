@@ -36,7 +36,7 @@ function glyph(button, name, title) {
   button.setAttribute("aria-label", title);
 }
 document.querySelectorAll("[data-icon]").forEach((b) => {
-  if (b.title) glyph(b, b.dataset.icon, b.title);
+  if (b.title && !b.textContent.trim()) glyph(b, b.dataset.icon, b.title);
   else b.insertAdjacentHTML("afterbegin", svg(icons[b.dataset.icon]));
 });
 const dark = matchMedia("(prefers-color-scheme: dark)"),

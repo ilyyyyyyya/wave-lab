@@ -29,7 +29,7 @@ The Hawaiʻi field notes describe individual waves. The model uses them to disti
 
 ## Save a film
 
-In Wave Lab or Breaks, use the play triangle to watch the film. Download renders all three shots from the beginning, even during playback. Wave Lab is silent. In Breaks, turn on sound first to include the surf. Keep this tab open. Cancel or Escape returns to your wave without saving a partial video. Use the download link if your browser blocks the automatic download.
+In Wave Lab or Breaks, select Film to watch. Download renders all three shots from the beginning, even during playback. Wave Lab is silent. In Breaks, turn on sound first to include the surf. Keep this tab open. Cancel or Escape returns to your wave without saving a partial video. Use the download link if your browser blocks the automatic download.
 
 The film runs for 24 seconds at 24 frames per second. The window orientation at the start chooses 1920 × 1080 or 1080 × 1920. The encoder tries MP4 with H.264 and optional AAC first, then WebM with VP9 or VP8 and optional Opus. Encoding requires WebCodecs and compatible codecs on this device. An offline audio mix follows the same wave phase and camera cuts. No microphone, screen capture or uploads are involved.
 

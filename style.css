@@ -248,9 +248,12 @@ nav a[aria-current]::after {
   gap: 6px;
 }
 #top #filmActions #film {
-  width: 44px;
   height: 44px;
-  padding: 0;
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 520;
+  text-shadow: 0 1px 6px #00142299;
   background: transparent;
   box-shadow: none;
   border: none;
@@ -259,8 +262,8 @@ nav a[aria-current]::after {
   -webkit-backdrop-filter: none;
 }
 #top #filmActions #film svg {
-  width: 23px;
-  height: 23px;
+  width: 17px;
+  height: 17px;
   fill: currentColor;
   stroke-width: 1.5;
   filter: drop-shadow(0 1px 5px #0014224d);
