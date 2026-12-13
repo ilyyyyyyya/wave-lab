@@ -1,4 +1,3 @@
-import { dispersion, G } from "./figures.js";
 import * as T from "three";
 import {
   profile,
@@ -67,8 +66,8 @@ function patterns() {
 }
 const common = `
 uniform sampler2D tex;
-uniform float faceScale,spilling,phase,clock,wind,chop,cut,section,kind,period,spread,compression,fetchWind,cloud,scale,exposure;
-uniform vec3 buoy,sun,deep,crest,skyLow,skyHigh,beam;
+uniform float faceScale,spilling,phase,wind,chop,cut,section,cloud,scale,exposure;
+uniform vec3 sun,deep,crest,skyLow,skyHigh,beam;
 const float tau=6.28318530718;
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
@@ -158,7 +157,6 @@ void main(){
  float a=phase*tau;
  bubbles=vec2(0.);
  sheetDepth=0.;
- if(kind<.5){
  vec2 cp=curve(row(x),q);
  vec2 edge=pt(row(x),19);
  float k=edge.x;
@@ -242,36 +240,6 @@ void main(){
  float fade=section>.5?1.-smoothstep(cut-.18,cut,x):1.;
  P+=fade*(vec3(0.,bump,.52*bump+.23*surge)+smoothN*(sheetMask*.023*ribs)+sw*dist+micro*chop*(1.-smoothstep(.93,1.46,q)));
  surf=vec4(k*smoothstep(.0,.44,q)*(1.-smoothstep(5.35,6.,q)),lip,white,q);
- }else{
-  // A broader patch outside the surf zone. Periods in seconds, distances in metres.
-  vec2 domain=position.z*vec2(0.,1.)+vec2(x,0.);
-  float T=period, l=1.5613*T*T;
-  float ratio=compression;
-
-  float spacing=kind>3.5&&kind<4.5?114.:50.;
-  vec2 b=domain*spacing;
-  // Ease into the shallow patch from offshore. Integrate k along the ramp
-  // so crests keep moving without a discontinuity in phase.
-  if(kind>4.5){
-    float u=sat((domain.y+5.)/5.);
-    float integral=5.*(u*u*u-.5*u*u*u*u)+max(domain.y,0.);
-    b.y=(domain.y+(integral-2.5)*(ratio-1.))*spacing/ratio;
-  }
-  float amp=min(.216*pow(ratio,.33),.085*l/(ratio*spacing));
-  vec3 wave=train(vec2(0.,1.),b,l/ratio,amp,tau*clock/T-1.5708);
-  if(kind>4.5)wave+=train(vec2(.23,.97),b,l*.63/ratio,amp*.16,tau*clock/(T*.79)+.7);
-  if(kind>3.5&&kind<4.5){
-    float second=T+spread;
-    wave=(wave+train(vec2(0.,1.),b,1.5613*second*second,amp,tau*clock/second-1.5708))*.88;
-  }
-  float force=fetchWind/60.;
-  if(kind<1.5)wave=force*force*(train(vec2(.6,.8),domain,2.1,.123,clock*1.4)+train(vec2(-.3,.954),domain,1.5,.089,clock*2.)+train(vec2(.15,.99),domain,.87,.046,clock*2.45));
-  P=vec3(domain.x,.0,domain.y)+wave;
-  P.y+=chop*.024*(noiseAt(domain*.37+vec2(0.,-clock*.059))-.5);
-  coord=vec2(P.x,-P.z);
-  surf=vec4(0.);
-  smoothN=vec3(0.,1.,0.);
- }
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
 // A second view from the sun locates the first surface along each light ray.
@@ -305,7 +273,6 @@ void main(){
  vec2 eddy=texture(tex,p*vec2(2.,1.)+vec2(phase,0.)).rg-.5;
  p.x+=.010*eddy.x+.0011*eddy.y;
  p.y+=.012*eddy.x;
- if(kind>.5)p=coord*.1+vec2(.005,-.028)*clock;
  vec4 a=texture(tex,p*vec2(4.,3.));
  vec4 b=texture(tex,p*vec2(9.,5.)+vec2(.048*a.r,.016*a.r));
  vec4 c=texture(tex,p*vec2(19.,11.)+a.gb*.052);
@@ -320,7 +287,7 @@ void main(){
  vec3 S=normalize(smoothN);
  if(dot(S,N)<0.)S=-S;
  float planar=smoothstep(.12,.82,abs(N.y));
- if(kind<.5)N=normalize(mix(N,S,.72*(1.-smoothstep(1.,2.5,abs(P.z)))*(1.-smoothstep(4.,5.,abs(P.x)))*(1.-smoothstep(.1,.45,lip+white))));
+ N=normalize(mix(N,S,.72*(1.-smoothstep(1.,2.5,abs(P.z)))*(1.-smoothstep(4.,5.,abs(P.x)))*(1.-smoothstep(.1,.45,lip+white))));
  vec3 bit=normalize(cross(N,vec3(1.,0.,.001)));
  vec3 tangent=cross(bit,N);
  vec2 ripple=(a.gb-.5)*.21+(b.gb-.5)*.17+(c.gb-.5)*.105+(d-.5)*.086;
@@ -335,37 +302,33 @@ void main(){
  float back=pow(sat(dot(-v,sun)),2.5);
  float height=sat(.185+(P.y-.185)/faceScale);
  float transmission=pow(height,1.78)*(.63+.46*back+.19*light);
- if(kind>.5) transmission=.07+sat(P.y+.09)*.51;
  float veins=.4*(a.r-.5)+.51*(b.r-.5)+.2*(c.r-.5);
  float scattering=sat(transmission*(.86+.47*veins)+.028*light);
- float shade=0.,through=0.;
- if(kind<.5){
-   vec3 q=sunSpace(P);
-   // Filter the transmitted light, so a single far blocker cannot
-   // black out the entire footprint at the edge of a wave's shadow.
-   vec2 radius=vec2(.0019,.0031)*(1.+1.6*sat(1.-height));
-   float extinction=1.67*(1.+.38*veins);
-   vec2 axis=vec2(.92388,.38268);
-   for(int j=0;j<8;j++){
-     float path=thickness(q+vec3(axis*radius*(j%2==0?.52:1.18),0.));
-     through+=.125*exp(-extinction*path);
-     axis=mat2(.7071,.7071,-.7071,.7071)*axis;
-   }
-   shade=smoothstep(.10,.79,1.-through);
-
-   scattering*=.48+.48*through;
-   scattering+=sat(.32+.32*back)*through*sat(height+.08)*(.82+veins);
+ float through=0.;
+ vec3 q=sunSpace(P);
+ // Filter the transmitted light, so a single far blocker cannot
+ // black out the entire footprint at the edge of a wave's shadow.
+ vec2 radius=vec2(.0019,.0031)*(1.+1.6*sat(1.-height));
+ float extinction=1.67*(1.+.38*veins);
+ vec2 axis=vec2(.92388,.38268);
+ for(int j=0;j<8;j++){
+   float path=thickness(q+vec3(axis*radius*(j%2==0?.52:1.18),0.));
+   through+=.125*exp(-extinction*path);
+   axis=mat2(.7071,.7071,-.7071,.7071)*axis;
  }
+ float shade=smoothstep(.10,.79,1.-through);
+
+ scattering*=.48+.48*through;
+ scattering+=sat(.32+.32*back)*through*sat(height+.08)*(.82+veins);
+
  vec3 col=mix(deep,crest,scattering);
  col+=crest*(.029+.13*veins+.085*height*light+.026*planar);
  col*=1.-.42*inside;
- if(kind<.5){
-  col*=mix(vec3(1.),vec3(.61,.82,.93),shade);
-  col+=vec3(.26,.28,.16)*crest*through*back*smoothstep(.62,1.,height);
-  // Bubbles below the surface scatter light through the overlying water.
-  vec3 airLight=mix(crest,skyLow,.23+.28*light)*(.64+.36*through);
-  col=mix(col,airLight,sat((bubbles.x+.6*bubbles.y)*(.65+veins)));
- }
+ col*=mix(vec3(1.),vec3(.61,.82,.93),shade);
+ col+=vec3(.26,.28,.16)*crest*through*back*smoothstep(.62,1.,height);
+ // Bubbles below the surface scatter light through the overlying water.
+ vec3 airLight=mix(crest,skyLow,.23+.28*light)*(.64+.36*through);
+ col=mix(col,airLight,sat((bubbles.x+.6*bubbles.y)*(.65+veins)));
  vec3 refl=mix(deep*.82+crest*.09,sky(R),smoothstep(-.065,.165,R.y));
  // A glancing ray inside the barrel can still see the opening. Rays
  // turned into the wall reflect the darker, green underside of the lip.
@@ -391,15 +354,11 @@ void main(){
  col+=crest*(.024+.23*caustics)*arc*(.28+.72*through);
  float spec=sat(dot(R,sun));
  col+=beam*(1.-.98*inside)*(1.-.94*shade)*((.16+.36*fresnel)*pow(spec,62.)+1.47*pow(spec,870.)+2.1*pow(spec,5300.));
- float foam=0.;
- float dots=.5;
- float foamGrain=.5;
- if(kind<.5){
  float froth=turbulence(p*8.+.13*vec2(b.r,c.r));
  float breakup=abs(froth-.52);
  float lace=smoothstep(.53,.78,lines+.12*(a.r-.5));
- dots=texture(tex,p*39.+c.gb*.14).r;
- foamGrain=texture(tex,p*61.+b.r*.08).r;
+ float dots=texture(tex,p*39.+c.gb*.14).r;
+ float foamGrain=texture(tex,p*61.+b.r*.08).r;
  float strand=texture(tex,p*vec2(46.,4.)+vec2(.024*a.r+.009*c.r,0.)).r;
  float litEdge=smoothstep(.2,.8,k)*smoothstep(.36,.72,height);
  float filament=texture(tex,p*vec2(127.,7.)+vec2(.02*b.r,.006*c.r)).r;
@@ -421,7 +380,7 @@ void main(){
  col+=beam*(.21*fringe*litEdge+.13*fringe*lip);
  col+=crest*(strand-.5)*(.018+.21*litEdge);
  col+=mix(crest,beam,.42)*pow(strand,5.)*litEdge*.3;
- foam=smoothstep(.12,.54,white*(.49+.61*lines)+lip*(.05+.49*froth+.42*(strand-.5))+.065*lace+.39*(dots-.54)+.14*veins-.045+.16*(foamGrain-.5));
+ float foam=smoothstep(.12,.54,white*(.49+.61*lines)+lip*(.05+.49*froth+.42*(strand-.5))+.065*lace+.39*(dots-.54)+.14*veins-.045+.16*(foamGrain-.5));
  foam=max(foam,smoothstep(.078,.01+.078,.078+white*.1-breakup)*smoothstep(.08,.9,white)*.8);
  foam=max(foam,jet*(.24+.52*fringe+.37*(dots-.5)));
  foam=max(foam,rimMask*smoothstep(.48,.78,.54*strands.r+.28*capillary.r+.18*dots)*(.44+.51*jet));
@@ -445,18 +404,6 @@ void main(){
  foam=max(foam,rim*.41*smoothstep(.07,.55,white+lip*.45));
  foam=max(foam,lace*.055*smoothstep(.13,.88,k));
  foam*=smoothstep(0.,.18,surf.w)*(1.-smoothstep(5.8,6.,surf.w));
- }else if(kind<1.5){
-   foam=smoothstep(.08,.17,P.y)*smoothstep(.51,.72,lines);
- }
- if(kind>1.5&&kind<2.5){
-  vec3 dc=buoy-P;
-  float r=length(dc.xz);
-  col*=.55+.45*smoothstep(.125,.32,r);
-  vec3 ray=dc-R*max(0.,dot(R,dc));
-  col=mix(col,vec3(.87,.21,.044),.65*(1.-smoothstep(.11,.18,length(ray))));
-  foam+=.45*(1.-smoothstep(.011,.043,abs(r-.149)))*a.r;
- }
- if(kind>3.5&&kind<4.5)col*=.91+.52*P.y;
  vec3 foamCol=mix(skyLow,beam,.34+.39*light)*(.68+.4*light+.21*veins+.44*(foamGrain-.5)+.35*(dots-.5)+.11*(d.x-.5));
  foamCol*=mix(vec3(1.),vec3(.58,.71,.83),shade);
  col=mix(col,foamCol*(1.-.3*inside),sat(foam*1.08));
@@ -584,9 +531,7 @@ void main(){
  grain=g;
  if(tint.a<.001||clip.w<.15)gl_Position=vec4(2.,2.,2.,1.);
 }`;
-import { createTravel } from "./travel.js";
-export function ocean(canvas, onReady) {
-  let travel;
+export function ocean(canvas) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -608,11 +553,10 @@ export function ocean(canvas, onReady) {
   landings.minFilter = landings.magFilter = T.LinearFilter;
   const uniforms = {
     landings: { value: landings },
-    buoy: { value: new T.Vector3() },
     table: { value: table },
     tex: { value: patterns() },
   };
-  for (let k of "faceScale spilling phase clock wind chop cut section kind period spread compression fetchWind cloud scale exposure sun deep crest skyLow skyHigh beam px".split(
+  for (let k of "faceScale spilling phase wind chop cut section cloud scale exposure sun deep crest skyLow skyHigh beam px".split(
     " ",
   ))
     uniforms[k] = { value: 0 };
@@ -637,33 +581,7 @@ export function ocean(canvas, onReady) {
  void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     skyShader,
   );
-  // A bright marker travels with one water parcel in the Swell lesson.
   dome.renderOrder = 1;
-  const marker = add(
-    new T.SphereGeometry(0.15, 48, 32),
-    `
- varying vec3 n,v;
- void main(){
-   n=mat3(modelMatrix)*normal;
-   vec4 pt=modelMatrix*vec4(position,1.);
-   v=cameraPosition-pt.xyz;
-   gl_Position=projectionMatrix*viewMatrix*pt;
- }`,
-    atmosphere +
-      `
- varying vec3 n,v;
- void main(){
-   vec3 N=normalize(n),V=normalize(v),R=reflect(-V,N);
-   float sunlit=sat(dot(sun,N));
-   float light=.44+.41*N.y+.5*sunlit;
-   float speck=texture(tex,N.xz*2.).a;
-   vec3 resin=mix(vec3(1.,.24,.028),vec3(.99,.95,.83),smoothstep(.77,.79,N.y));
-   vec3 c=resin*(light+.08*speck)+vec3(.14,.013,0.);
-   c=mix(c,sky(R),.08+.62*pow(1.-sat(dot(N,V)),4.));
-   c+=beam*pow(sat(dot(sun,R)),90.);
-   gl_FragColor=vec4(grade(c),1.);
- }`,
-  );
   const geometry = new T.PlaneGeometry(2, 2, 672, 320);
   const pos = geometry.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -674,7 +592,7 @@ export function ocean(canvas, onReady) {
       i,
       x + Math.sign(x) * 75 * Math.max(0, Math.abs(x) - 4.25) ** 5,
       q + Math.sign(y) * 14 * Math.max(0, Math.abs(y) * 4 - 3) ** 4,
-      -(y * 5.45 + 73 * y ** 7),
+      0,
     );
   }
   add(geometry, waveVS, waterShader);
@@ -741,14 +659,10 @@ export function ocean(canvas, onReady) {
   return function draw(s, view, w, h) {
     if (canvas.width !== w || canvas.height !== h)
       renderer.setSize(w, h, false);
-    if (s.kind === 3) {
-      travel ??= createTravel(renderer, uniforms.tex.value, onReady);
-      return travel(s, w, h);
-    }
     const frame = envelope(s);
     const spilling = s.shape === "crumble";
     const hash = [s.phase, s.h, s.peel, s.curl, s.width, s.shape].join();
-    if (!s.kind && hash !== last) {
+    if (hash !== last) {
       for (let i = 0; i < N; i++)
         profile(s, frame, (2 * span * i) / (N - 1) - span, buffer, i * 40);
       if (!spilling) {
@@ -773,43 +687,25 @@ export function ocean(canvas, onReady) {
     for (const key in s) if (uniforms[key]) uniforms[key].value = s[key];
     uniforms.scale.value = frame.scale;
     uniforms.spilling.value = spilling ? 1 : 0;
-    uniforms.faceScale.value = s.shape ? (s.h / 3) ** 0.63 : 1;
-    const omega = (2 * Math.PI) / s.period;
-    uniforms.compression.value =
-      s.kind === 5 ? (G * dispersion(omega, s.depth).k) / (omega * omega) : 1;
+    uniforms.faceScale.value = (s.h / 3) ** 0.63;
     uniforms.px.value = h;
-    marker.visible = s.kind === 2;
-    if (marker.visible) {
-      const a = (s.clock * 2 * Math.PI) / s.period;
-      const amp = Math.min(0.216, (0.085 * 1.5613 * s.period * s.period) / 50);
-      marker.position.set(
-        0,
-        amp * Math.cos(a) + 0.029,
-        amp * 0.46 * Math.sin(a),
-      );
-      marker.rotation.x = 0.14 * Math.sin(a);
-      uniforms.buoy.value.copy(marker.position);
-    }
-    drops.visible = !s.kind && !s.section;
+    drops.visible = !s.section;
     fringe.visible = drops.visible && !spilling;
-    if (!s.kind) {
-      const key = [hash, s.sun, s.section, s.cut, s.chop].join();
-      if (lastLight !== key) {
-        lightCamera.position.fromArray(s.sun).multiplyScalar(12);
-        lightCamera.position.y += 0.4;
-        lightCamera.lookAt(0, 0.4, 0);
-        lightCamera.updateMatrixWorld();
-        uniforms.lightSpace.value.multiplyMatrices(
-          lightCamera.projectionMatrix,
-          lightCamera.matrixWorldInverse,
-        );
-        renderer.setRenderTarget(depthTarget);
-        renderer.render(lightScene, lightCamera);
-        renderer.setRenderTarget(null);
-        lastLight = key;
-      }
+    const key = [hash, s.sun, s.section, s.cut, s.chop].join();
+    if (lastLight !== key) {
+      lightCamera.position.fromArray(s.sun).multiplyScalar(12);
+      lightCamera.position.y += 0.4;
+      lightCamera.lookAt(0, 0.4, 0);
+      lightCamera.updateMatrixWorld();
+      uniforms.lightSpace.value.multiplyMatrices(
+        lightCamera.projectionMatrix,
+        lightCamera.matrixWorldInverse,
+      );
+      renderer.setRenderTarget(depthTarget);
+      renderer.render(lightScene, lightCamera);
+      renderer.setRenderTarget(null);
+      lastLight = key;
     }
     renderer.render(scene, camera);
-    return camera;
   };
 }

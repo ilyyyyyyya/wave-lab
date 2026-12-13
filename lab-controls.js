@@ -20,7 +20,7 @@ const defaultLight = waves.map((w) =>
 );
 const id = (name) => document.getElementById(name);
 
-// Both contact sheets use one row per light. The camera sheet has four
+// The wave and camera sheets use one row per light. The camera sheet has four
 // consecutive columns for each break, in the order above.
 function preview(el, column, light, count = waves.length) {
   el.style.backgroundPosition =
@@ -244,7 +244,9 @@ export function createDock(
     ]) {
       const btn = id(key + "Toggle");
       btn.querySelector("small + span").textContent = name;
-      preview(btn.firstElementChild, w, idx);
+      if (key === "light")
+        preview(btn.firstElementChild, idx, 0, lights.length);
+      else preview(btn.firstElementChild, w, idx);
     }
     id("waveName").textContent = wave.type;
     id("labDetail").textContent = wave.detail;
@@ -284,5 +286,5 @@ export function createDock(
     drawTrace(trace, s);
     if (opened === "inspect") drawSection(plot, s);
   }
-  return { close, sync, draw };
+  return { close, sync, draw, syncPlay };
 }

@@ -1,8 +1,8 @@
 {
   "framework": null,
   "installCommand": "",
-  "buildCommand": "",
-  "outputDirectory": ".",
+  "buildCommand": "mkdir -p dist && cp index.html style.css lab.js film-bundle.js foam.svg favicon.svg inter-tight.woff2 *-previews.webp *-license.txt dist/",
+  "outputDirectory": "dist",
   "trailingSlash": false,
   "rewrites": [
     { "source": "/wave-lab", "destination": "/index.html" },

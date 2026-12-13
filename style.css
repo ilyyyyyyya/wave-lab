@@ -5,31 +5,10 @@
   font-weight: 100 900;
   font-display: swap;
 }
+
 :root {
-  --bg: #fff;
-  --ink: #111;
-  --muted: #6b6b6b;
-  --rule: #d8d8d8;
-  --soft: #f3f3f3;
-  --teal: #176f70;
-  --gutter: clamp(20px, 3.15vw, 60px);
-  --head: 72px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e0e0e;
-    --ink: #f0f0f0;
-    --rule: #303030;
-    --muted: #a1a1a1;
-    --soft: #1a1a1a;
-    --teal: #80c9c1;
-    color-scheme: dark;
-  }
-  #brand img {
-    filter: invert(1);
-  }
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -40,8 +19,7 @@ body {
     system-ui,
     sans-serif;
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
+  color: #fff;
   -webkit-font-smoothing: antialiased;
 }
 a {
@@ -83,7 +61,7 @@ button:active {
   transform: scale(0.96);
 }
 :focus-visible {
-  outline: 2px solid #d27539;
+  outline: 2px solid #fff7d6;
   outline-offset: 2px;
 }
 button svg {
@@ -100,89 +78,15 @@ button svg {
 [hidden] {
   display: none !important;
 }
-header,
-#brand,
-.actions,
-nav,
-#top,
-#bottom,
-#tools,
-#views,
-#playback,
-form,
-.line,
-.choices,
-.switches {
-  display: flex;
-  align-items: center;
-}
-header {
-  padding: env(safe-area-inset-top) var(--gutter) 0;
-  min-height: calc(var(--head) + env(safe-area-inset-top));
-  border-bottom: 1px solid var(--rule);
-  justify-content: space-between;
-  gap: 24px;
-}
-#brand {
-  flex: none;
-  font-weight: 540;
-  letter-spacing: -0.02em;
-  font-size: 16px;
-  gap: 18px;
-}
-#brand img {
-  width: 92px;
-  display: block;
-}
-#brand span {
-  border-left: 1px solid var(--rule);
-  padding-left: 18px;
-}
-nav {
-  align-self: stretch;
-  gap: clamp(18px, 2.45vw, 44px);
-  font-size: 14px;
-  color: var(--muted);
-}
-nav a {
-  height: 100%;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-nav a[aria-current],
-nav a:hover {
-  color: var(--ink);
-}
-nav a[aria-current] {
-  font-weight: 580;
-}
-nav a[aria-current]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px 0;
-  height: 2px;
-  background: var(--ink);
-}
-.actions {
-  margin-right: -10px;
-}
+
 #stage {
-  height: max(
-    350px,
-    calc(100svh - var(--head) - 238px - env(safe-area-inset-top))
-  );
-  background: #0b3541;
-  position: relative;
   isolation: isolate;
-  color: #fff;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
 }
-#stage canvas,
-#stage:after {
+#sea,
+#sectionOverlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -191,242 +95,59 @@ nav a[aria-current]::after {
   touch-action: none;
   cursor: grab;
 }
-#stage canvas:active {
+#sea:active {
   cursor: grabbing;
 }
-#stage #sectionOverlay {
+#sectionOverlay {
   pointer-events: none;
-}
-#stage:after {
-  content: "";
-  background:
-    linear-gradient(0deg, #00132087, transparent min(26%, 140px)),
-    linear-gradient(180deg, #021c361e, transparent 85px);
-  pointer-events: none;
-  z-index: 1;
-}
-#stage.board {
-  background: var(--soft);
-  color: var(--ink);
-}
-#stage.board:after,
-.clean #stage:after {
-  display: none;
 }
 #top,
 #bottom {
+  display: flex;
+  align-items: center;
   position: absolute;
+  pointer-events: none;
   z-index: 2;
-  left: calc(var(--gutter) - 10px);
-  right: calc(var(--gutter) - 10px);
-  justify-content: space-between;
   font-size: 14px;
-  font-weight: 510;
 }
 #top {
-  top: 20px;
-  left: var(--gutter);
-  right: var(--gutter);
-  pointer-events: none;
+  justify-content: space-between;
 }
-#top button {
-  background: #0c192b40;
-  color: white;
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
-  border: 1px solid #ffffff43;
+#filmActions,
+#labBrand a,
+#waveTypes {
   pointer-events: auto;
-  height: 38px;
-  min-width: 38px;
 }
-#top button svg {
-  width: 17px;
-  height: 17px;
-}
-#filmActions {
+#labBrand a {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  min-height: 44px;
 }
-#top #filmActions #film {
+#film {
   height: 44px;
   padding: 0 9px;
   gap: 6px;
   font-size: 15px;
   font-weight: 520;
-  text-shadow: 0 1px 6px #00142299;
-  background: transparent;
-  box-shadow: none;
-  border: none;
-  border-radius: 0;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
-#top #filmActions #film svg {
+#film svg {
   width: 17px;
   height: 17px;
   fill: currentColor;
   stroke-width: 1.5;
-  filter: drop-shadow(0 1px 5px #0014224d);
   transition: transform 0.2s var(--ease);
 }
-#adjust {
-  margin-left: auto;
-}
-#bottom {
-  bottom: 18px;
-  pointer-events: none;
-}
-#bottom > * {
-  pointer-events: auto;
-}
 #views {
+  display: flex;
+  align-items: center;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  gap: 3px;
   padding: 4px;
-  border-radius: 12px;
-  background: #0b192287;
-  border: 1px solid #ffffff42;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: #fff;
-}
-#views button {
-  height: 36px;
-  padding: 0 16px;
-  font-size: 14px;
-}
-#views svg {
-  width: 17px;
-  height: 17px;
-}
-#views .on {
-  background: #fff;
-  color: #111;
-}
-.board #views {
-  background: var(--bg);
-  color: var(--ink);
-  border-color: var(--rule);
-}
-.board #views .on {
-  color: var(--bg);
-  background: var(--ink);
-}
-#playback {
-  gap: 7px;
-}
-#speed {
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-}
-#progress {
-  width: clamp(104px, 13vw, 248px);
-  --track: #ffffff57;
-  --fill: #fff;
-}
-#tools {
-  margin-left: auto;
-  gap: 3px;
-}
-#popover,
-dialog {
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: var(--bg);
-  color: var(--ink);
-  box-shadow: 0 12px 50px #00132125;
-}
-#popover {
-  position: absolute;
-  z-index: 4;
-  right: var(--gutter);
-  bottom: 75px;
-  padding: 18px;
-  width: min(calc(100% - 32px), 330px);
-  max-height: calc(100% - 100px);
-  overflow: auto;
-}
-#popover {
-  top: 68px;
-  bottom: auto;
-}
-#popover .choices {
-  margin-bottom: 12px;
-}
-#popover button {
-  font-size: 13px;
-  padding: 0 6px;
-}
-#lesson {
-  width: min(calc(100% - var(--gutter) * 2), 1150px);
-  margin: auto;
-  display: grid;
-  grid-template-columns: 1.08fr 1fr;
-  align-items: center;
-  gap: clamp(36px, 6vw, 104px);
-  min-height: 238px;
-  padding: 30px 0 max(env(safe-area-inset-bottom), 30px);
-}
-#lesson.science {
-  grid-template-columns: 1.06fr 1.1fr 0.84fr;
-  gap: clamp(26px, 3vw, 60px);
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1,
-h2 {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 32px;
-  letter-spacing: -0.025em;
-}
-p {
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-#copy p {
-  margin-top: 7px;
-}
-#detail {
-  color: var(--muted);
-}
-#detail:empty {
-  display: none;
-}
-#diagram {
-  width: 100%;
-  height: 170px;
-  min-width: 0;
-}
-#experiment {
-  min-width: 0;
-}
-.line {
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 530;
-}
-output {
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  color: var(--teal);
-}
-.range {
-  display: block;
-}
-.range + .range {
-  margin-top: 7px;
 }
 input[type="range"] {
-  --fill: var(--ink);
-  --track: var(--rule);
+  --fill: white;
+  --track: #ffffff33;
   appearance: none;
   display: block;
   width: 100%;
@@ -459,381 +180,31 @@ input::-moz-range-thumb {
 input:active::-webkit-slider-thumb {
   transform: scale(1.24);
 }
-#progress::-webkit-slider-thumb {
-  width: 11px;
-  height: 11px;
-}
-.choices {
-  gap: 6px;
-}
-.choices button {
-  height: 44px;
-  flex: 1;
-  border: 1px solid var(--rule);
-  font-size: 14px;
-  font-weight: 500;
-}
-.choices button.on {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-#experiment .choices {
-  margin-top: 10px;
-}
-#experiment .choices button {
-  height: 84px;
-  flex-direction: column;
-  gap: 6px;
-  border-radius: 10px;
-}
-#experiment svg {
-  width: 64px;
-  height: 27px;
-  stroke-width: 1.55;
-}
-small {
-  color: var(--muted);
-  font-size: 13px;
-  display: block;
-  margin-top: 9px;
-}
 #loading {
   position: absolute;
   z-index: 5;
-}
-#loading {
   top: 50%;
   text-align: center;
   left: 10%;
   right: 10%;
   pointer-events: none;
 }
-.clean #stage {
-  position: fixed;
-  inset: 0;
-  height: 100dvh;
-  z-index: 10;
-}
-.clean header,
-.clean #lesson,
+
 .clean #top,
-.clean #bottom,
-.clean #popover {
+.clean #bottom {
   display: none;
 }
-.clean.idle #stage canvas {
+.clean.idle #sea {
   cursor: none;
 }
-dialog {
-  padding: 24px 28px 30px;
-  width: min(92%, 510px);
-  max-height: 84dvh;
-}
-dialog::backdrop {
-  background: #08141d73;
-}
-dialog form {
-  justify-content: space-between;
-}
-dialog form button {
-  margin-right: -10px;
-}
-dialog h3 {
-  margin-top: 20px;
-  font-size: 16px;
-  font-weight: 600;
-}
-dialog a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-dialog p {
-  margin-top: 8px;
-}
-@media (hover: hover) {
-  .actions button:hover,
-  dialog button:hover,
-  .choices button:not(.on):hover,
-  .board #tools button:hover {
-    background: var(--soft);
-  }
-  body:not(.simulator) #stage:not(.board) #bottom button:not(.on):hover,
-  #top button:hover {
-    background: #fff3;
-  }
-}
-@media (max-width: 1040px) {
-  #brand span {
-    display: none;
-  }
-  nav {
-    gap: clamp(16px, 3vw, 32px);
-  }
-  #lesson.science {
-    grid-template-columns: 1fr 1fr;
-  }
-  .science #copy {
-    grid-area: 1/1/2/3;
-  }
-  #stage {
-    height: max(360px, 62svh);
-  }
-  #views button {
-    padding: 0 12px;
-  }
-  #tools {
-    gap: 0;
-  }
-}
-@media (max-width: 760px) {
-  :root {
-    --gutter: 18px;
-    --head: 100px;
-  }
-  header {
-    flex-wrap: wrap;
-    gap: 0;
-    align-content: center;
-  }
-  #brand img {
-    width: 78px;
-  }
-  #brand {
-    font-size: 14px;
-    gap: 12px;
-  }
-  #brand span {
-    display: block;
-    padding-left: 12px;
-  }
-  nav {
-    order: 3;
-    width: 100%;
-    gap: 0;
-    justify-content: space-between;
-    height: 42px;
-    font-size: 13px;
-  }
-  .actions,
-  #brand {
-    height: 56px;
-  }
-  #stage {
-    height: max(330px, 52svh);
-  }
-  #top {
-    top: 14px;
-  }
-  #bottom {
-    bottom: 7px;
-  }
-  #views {
-    bottom: 52px;
-  }
-  .board #views {
-    bottom: unset;
-    top: auto;
-    left: 10px;
-    transform: none;
-  }
-
-  #views button {
-    padding: 0 12px;
-    font-size: 13px;
-  }
-  #views svg {
-    width: 16px;
-  }
-  #playback {
-    gap: 0;
-  }
-  #progress {
-    width: clamp(58px, 23vw, 164px);
-  }
-  #lesson,
-  #lesson.science {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 19px;
-    min-height: 0;
-    padding: 21px 0 max(env(safe-area-inset-bottom), 30px);
-    max-width: 530px;
-  }
-  #diagram {
-    order: 3;
-    height: 158px;
-  }
-  h1 {
-    font-size: 22px;
-    line-height: 28px;
-  }
-  #copy p {
-    margin-top: 6px;
-  }
-  #experiment .choices button {
-    height: 71px;
-    font-size: 13px;
-    padding: 0 5px;
-  }
-  #experiment svg {
-    width: 54px;
-  }
-  #popover {
-    bottom: 62px;
-  }
-  .desktop {
-    display: none;
-  }
-  .actions button,
-  #bottom button {
-    min-width: 38px;
-    padding: 0 8px;
-  }
-  #top button {
-    font-size: 13px;
-    height: 36px;
-  }
-  .board #views button {
-    padding: 0 9px;
-  }
-}
-@media (max-width: 365px) {
-  :root {
-    --gutter: 13px;
-  }
-  nav {
-    font-size: 12px;
-  }
-  #brand {
-    gap: 9px;
-  }
-  #brand span {
-    padding-left: 9px;
-  }
-  #views svg {
-    display: none;
-  }
-  #speed {
-    display: none;
-  }
-  #tools button {
-    min-width: 34px;
-  }
-  .board #views button {
-    padding: 0 7px;
-  }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  #stage {
-    height: calc(100svh - var(--head));
-    min-height: 260px;
-  }
-  #views {
-    bottom: 0;
-  }
-  #views button {
-    padding: 0 10px;
-  }
-  #progress {
-    width: 9vw;
-  }
-  #views svg,
-  #speed {
-    display: none;
-  }
-  #top {
-    top: 8px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  #popover:not([hidden]),
-  dialog[open],
-  .appear {
-    animation: arrive 0.26s var(--ease);
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  #stage {
-    height: clamp(325px, calc(100svh - 425px), 60svh);
-  }
-  #stage.board {
-    height: clamp(315px, calc(100svh - 420px), 60svh);
-  }
-  #lesson.science {
-    gap: 13px;
-  }
-  body:has(.science) #stage {
-    height: clamp(230px, calc(100svh - 575px), 46svh);
-  }
-  #diagram {
-    order: 0;
-    max-width: 440px;
-    align-self: center;
-  }
-  #lesson {
-    font-size: 14px;
-    gap: 15px;
-  }
-  #lesson.science #experiment {
-    order: 2;
-  }
-  #lesson.science #copy p {
-    margin-top: 4px;
-  }
-  #experiment .choices button {
-    height: 66px;
-  }
-}
-@media (max-width: 1040px) and (min-width: 761px) {
-  #lesson:not(.science) {
-    gap: 22px;
-  }
-  #experiment .choices button {
-    padding: 0 6px;
-    font-size: 13px;
-  }
-}
-#diagram.scrub {
-  touch-action: pan-y;
-  cursor: ew-resize;
-}
-#diagram.scrub:active {
-  cursor: grabbing;
-}
-#top button {
-  background: #07172569;
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  body:has(.science) #stage {
-    height: clamp(245px, calc(100svh - 567px), 46svh);
-  }
-  #stage #popover {
-    max-height: calc(100% - 76px);
-  }
-  .science .range + .range {
-    margin-top: 0;
-  }
-}
-@media (max-width: 1150px) and (min-width: 761px) {
-  nav {
-    gap: 1.75vw;
-  }
-}
-@media (max-width: 760px) {
-  nav {
-    font-size: clamp(11px, 3.1vw, 14px);
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 .exporting #stage {
@@ -915,52 +286,48 @@ dialog p {
   padding: 0;
 }
 
-/* The simulator is a separate, edge-to-edge route. Keep the water interactive
-   between the control groups and keep all controls clear of the safe areas. */
+/* Keep the water interactive between the controls and clear the safe areas. */
 .simulator {
   --edge: clamp(16px, 2.2vw, 32px);
   background: #0b3541;
   overscroll-behavior: none;
   overflow: hidden;
 }
-.simulator header,
-.simulator #lesson {
-  display: none;
-}
-.simulator #stage {
+#stage {
   position: fixed;
   inset: 0;
   height: 100dvh;
   min-height: 0;
 }
-.simulator #stage:after {
-  background: none;
-}
-.simulator #top,
-.simulator #bottom {
+#top,
+#bottom {
   left: max(var(--edge), env(safe-area-inset-left));
   right: max(var(--edge), env(safe-area-inset-right));
 }
-.simulator #top {
+#top {
   top: calc(env(safe-area-inset-top) + var(--edge));
 }
-.simulator #filmActions {
+#filmActions {
   margin-right: -9px;
 }
-.simulator #filmResult {
+#filmResult {
   bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 96px);
 }
-.simulator #bottom {
+#bottom {
   bottom: calc(env(safe-area-inset-bottom) + var(--edge));
   justify-content: center;
 }
 #labBrand {
   --mark: clamp(24px, 2.25vw, 34px);
-  pointer-events: auto;
   display: flex;
   align-items: center;
-  color: white;
   gap: 15px;
+}
+#top.ink {
+  color: #0f1a27;
+}
+#top.ink #labBrand img {
+  filter: brightness(0);
 }
 #labBrand img {
   display: block;
@@ -974,18 +341,12 @@ dialog p {
   text-box: trim-both cap alphabetic;
   text-transform: uppercase;
   letter-spacing: 0.19em;
-  font-weight: 480;
+  font-weight: 500;
   font-size: 11px;
   line-height: 1.25;
   white-space: nowrap;
 }
-.simulator #top #filmActions #film {
-  text-shadow: none;
-}
-.simulator #top #filmActions #film svg {
-  filter: none;
-}
-.simulator #views,
+#views,
 #labDock,
 .labPanel,
 #player button {
@@ -995,13 +356,13 @@ dialog p {
   backdrop-filter: blur(22px) saturate(1.15);
   color: #fff;
 }
-.simulator #views {
+#views {
   pointer-events: auto;
   bottom: auto;
   border-radius: 40px;
   gap: 0;
 }
-.simulator #top #views button {
+#views button {
   color: #fff;
   background: none;
   border: 0;
@@ -1012,19 +373,15 @@ dialog p {
   padding: 0 16px;
   font-weight: 480;
 }
-.simulator #top #views button.on {
+#views button.on {
   background: white;
   color: #10141a;
 }
-.simulator #top #views svg,
+#views svg,
 #waveTypes svg {
   width: 18px;
   height: 18px;
   stroke-width: 1.6;
-}
-.simulator :focus-visible {
-  outline: 2px solid #fff7d6;
-  outline-offset: 2px;
 }
 #waveTypes {
   max-width: 100%;
@@ -1085,6 +442,10 @@ dialog p {
 #labDock small {
   margin-bottom: 1px;
 }
+#waveName {
+  display: block;
+  min-width: 47px;
+}
 #labWave {
   display: flex;
   align-items: center;
@@ -1095,10 +456,8 @@ dialog p {
   height: 30px;
   border-inline: 1px solid #ffffff2b;
 }
-#stage #waveTrace,
-#stage #inspectPlot {
-  position: static;
-  inset: auto;
+#waveTrace,
+#inspectPlot {
   pointer-events: none;
   display: block;
   width: 56px;
@@ -1116,6 +475,10 @@ dialog p {
   position: relative;
   aspect-ratio: 16/9;
   box-shadow: inset 0 0 0 1px #ffffff0c;
+}
+#lightToggle .photo {
+  background-image: url(lighting-previews.webp);
+  background-size: 700% 100%;
 }
 #labDock .photo {
   flex: none;
@@ -1264,8 +627,6 @@ dialog p {
   font-size: 12px;
 }
 .labRange input[type="range"] {
-  --fill: #fff;
-  --track: #ffffff33;
   height: 36px;
   min-width: 0;
 }
@@ -1299,7 +660,7 @@ dialog p {
   }
 }
 @media (hover: hover) {
-  .simulator #top #views button:not(.on):hover,
+  #views button:not(.on):hover,
   #labDock button:hover,
   #waveTypes .panelTitle button:hover,
   #waveTypes .panelAction:hover {
@@ -1343,13 +704,14 @@ dialog p {
   #labBrand span {
     font-size: 10px;
   }
-  .simulator #top #views {
+  #views {
     top: 54px;
   }
-  .simulator #top #views button {
+  #views button {
+    font-size: 13px;
     padding: 0 13px;
   }
-  .simulator #top #views svg {
+  #views svg {
     display: block;
   }
   .labPanel {
@@ -1428,7 +790,7 @@ dialog p {
   }
   #labDock .labPicker .photo {
     width: clamp(30px, 9.2vw, 44px);
-    height: 30px;
+    height: 26px;
     border-radius: 7px;
   }
   #labDock button {
@@ -1466,7 +828,19 @@ dialog p {
   #lightMenu .labGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .simulator #top #views button {
+  #breakMenu .labGrid {
+    row-gap: 7px;
+  }
+  #breakMenu {
+    padding: 12px;
+  }
+  #breakMenu .panelTitle {
+    margin-bottom: 10px;
+  }
+  #breakMenu .labGrid span + span {
+    padding-top: 5px;
+  }
+  #views button {
     padding: 0 10px;
   }
 }
@@ -1481,14 +855,14 @@ dialog p {
     font-size: 9px;
     letter-spacing: 0.13em;
   }
-  .simulator #top #views {
+  #views {
     top: 0;
   }
-  .simulator #top #views button {
+  #views button {
     padding: 0 9px;
     height: 30px;
   }
-  .simulator #top #views svg {
+  #views svg {
     display: none;
   }
   .labPanel {
@@ -1532,6 +906,13 @@ dialog p {
   height: 18px;
 }
 /* A full-width scrub target with only the two-pixel elapsed line visible. */
+@media (prefers-reduced-motion: reduce) {
+  button,
+  #labDock .labPicker svg,
+  #film svg {
+    transition: none;
+  }
+}
 #stage > #progress {
   position: absolute;
   z-index: 5;
