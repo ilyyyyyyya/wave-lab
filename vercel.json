@@ -2,5 +2,10 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/wave-lab", "destination": "/index.html" },
+    { "source": "/simulator", "destination": "/index.html" }
+  ]
 }

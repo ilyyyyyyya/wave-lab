@@ -5,17 +5,17 @@ import { drawFigure, setIntervalSeconds, travelSeconds } from "./figures.js";
 import { createBoards } from "./boards.js";
 import { createSurfAudio, renderSurf } from "./surf-audio.js";
 import { chapters, boards, breaks, waves, lights } from "./guide.js";
-import { clamp, mix, envelope, duration, TAU } from "./profile.js";
+import { clamp, mix, envelope, duration } from "./profile.js";
 const $ = (q) => document.querySelector(q),
   id = (s) => document.getElementById(s);
 const icons = {
   play: "M6 3L21 12 6 21Z",
   pause: "M8 5V19 M16 5V19",
   reset: "M4 11a8 8 0 1 1 2 7 M4 5v6h6",
-  camera: "M2 7h5l2-3h6l2 3h5v13H2Z M16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0",
-  full: "M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15",
-  shape:
-    "M12 2V22 M9 5L12 2L15 5 M9 19L12 22L15 19 M2 12H22 M5 9L2 12L5 15 M19 9L22 12L19 15",
+  sunset: "M2 16H22M5 20H19M7 16a5 5 0 0 1 10 0M12 3v3M4 7l2 2M20 7l-2 2",
+  storm:
+    "M7 15H6a4 4 0 0 1-.6-8A6 6 0 0 1 17 6a4.5 4.5 0 0 1 .5 9H16M9 18l-1.5 3M14 18l-1.5 3",
+  moon: "M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z",
   orbit: "M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M3 18C-4 11 20 0 21 6S4 22 3 18Z",
   sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2 M12 21v2 M1 12h2 M21 12h2 M4 4l2 2 M18 18l2 2 M20 4l-2 2 M6 18l-2 2",
   ride: "M3 17Q10 4 19 7C9 8 11 22 21 17M3 21H16",
@@ -27,7 +27,6 @@ const icons = {
   audio: "M3 9h4l5-4v14l-5-4H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19",
   info: "M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M12 11v6 M12 7v.5",
   download: "M12 3V15M7 10L12 15L17 10M3 15V20H21V15",
-  film: "M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M10 8l6 4-6 4Z",
 };
 const svg = (d, box = "0 0 24 24") =>
   '<svg aria-hidden="true" viewBox="' + box + '"><path d="' + d + '"/></svg>';
@@ -81,15 +80,24 @@ const s = {
   angle: 2.48,
   tiltBoard: -0.2,
   model: 2,
-  waveIndex: 3,
+  waveIndex: 2,
   light: 0,
   index: 1,
   kind: 0,
   speed: 0.65,
 };
+const weatherIcons = ["sun", "sunset", "storm", "moon"];
 function palette(i) {
   s.light = i;
-  let [name, ...v] = lights[i];
+  const [name, ...v] = lights[i];
+  if (!isLab())
+    glyph(
+      id("sun"),
+      weatherIcons[i],
+      name +
+        " · Switch to " +
+        lights[(i + 1) % weatherIcons.length][0].toLowerCase(),
+    );
   ["deep", "crest", "skyLow", "skyHigh", "beam", "az", "el", "cloud"].forEach(
     (k, j) =>
       (s[k] =
@@ -128,7 +136,6 @@ function range(node, name, key, min, max, step, unit) {
   Object.assign(el, { min, max, step, value: s[k] });
   const sync = () => {
     let n = Number(el.value) + (key === "second" ? s.period : 0);
-    if (key === "az" || key === "el") n = Math.round((n * 180) / Math.PI);
     if (key === "curl") {
       n = Math.round((100 * (n - min)) / (max - min));
     }
@@ -143,7 +150,6 @@ function range(node, name, key, min, max, step, unit) {
       controls.querySelectorAll("input").forEach((e) => e.sync());
     dirty = true;
   };
-  if (isWaves() && ["h", "curl"].includes(key)) el.dataset.shape = key;
   el.sync = sync;
   sync();
   node.append(label);
@@ -155,6 +161,13 @@ function choice(node, items, index, fn) {
   items.forEach((v, i) => {
     const b = document.createElement("button");
     b.innerHTML = (v.icon ? svg(v.icon, "0 0 64 28") : "") + (v.name || v);
+    if (v.type) {
+      const type = document.createElement("small");
+      type.textContent = v.type;
+      b.append(type);
+      b.title = "Inspired by " + v.detail;
+      b.setAttribute("aria-description", v.weather + ". " + b.title);
+    }
     select(b, i === index);
     b.onclick = () => {
       for (let x of row.children) select(x, x === b);
@@ -174,7 +187,7 @@ function origin() {
     [0.53, 0.33, 6.5],
     [0.67, 0.28, 5.2],
   ][s.kind] || [0, 0, 1];
-  if (isWaves()) setup = waves[s.waveIndex].view;
+  if (isLab()) setup = waves[s.waveIndex].view;
   Object.assign(s, {
     yaw: setup[0],
     pitch: setup[1],
@@ -193,68 +206,40 @@ function origin() {
 function hidePop() {
   opened = "";
   pop.hidden = true;
-  id("sun").setAttribute("aria-expanded", "false");
   id("adjust").setAttribute("aria-expanded", "false");
 }
-function options(which) {
-  if (which === opened) {
-    hidePop();
-    return;
-  }
-  hidePop();
-  opened = which;
+function settings() {
+  if (opened) return hidePop();
+  opened = "adjust";
   pop.replaceChildren();
-  pop.className = which === "adjust" ? "settings" : "";
-  if (which === "sun") {
-    choice(
-      pop,
-      lights.map((l) => l[0]),
-      s.light,
-      (i) => {
-        palette(i);
-        hidePop();
-        options(which);
-      },
-    );
-    range(pop, "Sun direction", "az", -3.14, 3.14, 0.01, "°");
-    range(pop, "Elevation", "el", 0.02, 1.5, 0.01, "°");
-  } else {
-    if (!isWaves()) {
-      range(pop, "Height scale", "h", 1.3, 5, 0.1, " m");
-      range(pop, "Curl", "curl", 0.1, 1.16, 0.01, "");
-    }
-    range(pop, "Surface texture", "chop", 0.1, 2, 0.05, "");
-    range(pop, "Spray", "wind", 0, 2, 0.05, "");
-  }
-  id(which).setAttribute("aria-expanded", "true");
+  range(pop, "Height scale", "h", 1.3, 5, 0.1, " m");
+  range(pop, "Curl", "curl", 0.1, 1.16, 0.01, "");
+  range(pop, "Surface texture", "chop", 0.1, 2, 0.05, "");
+  range(pop, "Spray", "wind", 0, 2, 0.05, "");
+  id("adjust").setAttribute("aria-expanded", "true");
   pop.hidden = false;
 }
-const isWaves = () => chapter.key === "waves";
+const simulator = { key: "simulator", name: "Wave Lab" };
+const isLab = () => chapter === simulator;
 const isBreak = () => s.kind === 0,
   isBoard = () => s.kind === 6;
 function setCut() {
   s.cut = clamp(s.cut, -2, 1.4);
-  id("cut").value = s.cut;
-  fill(id("cut"));
 }
 function changeView(next) {
   hidePop();
   mode = next;
-  stage.classList.toggle("shaping", mode === "shape");
-  if (isWaves()) {
-    if (mode === "shape") origin();
+  if (isBreak()) {
     const hint = {
-      shape: chapter.detail,
-      orbit: "Drag to turn the wave. Pinch or scroll to zoom.",
+      orbit: "Drag to orbit. Pinch or scroll to zoom.",
       ride: "Drag to look around from the water.",
-      slice: "Drag sideways to move the cut along the crest.",
+      slice: "Drag to move the cut along the crest.",
     }[mode];
-    id("detail").textContent = hint;
     sea.setAttribute("aria-label", hint);
   }
   s.section = Number(mode === "slice");
   slice.hidden = !s.section && s.kind !== 3;
-  id("cutBox").hidden = !s.section;
+
   for (const btn of id("views").children) select(btn, btn.id === mode);
   dirty = true;
 }
@@ -265,9 +250,7 @@ function views() {
   if (n.hidden) return;
   for (let name of isBoard()
     ? ["Deck", "Rail", "Fins"]
-    : isWaves()
-      ? ["Shape", "Orbit", "Ride", "Slice"]
-      : ["Orbit", "Ride", "Slice"]) {
+    : ["Orbit", "Ride", "Slice"]) {
     const b = document.createElement("button");
     b.id = name.toLowerCase();
     b.innerHTML = (isBreak() ? svg(icons[b.id]) : "") + name;
@@ -289,36 +272,30 @@ function views() {
   }
 }
 function selectExample(i) {
-  const obj = isBoard() ? boards[i] : isWaves() ? waves[i] : breaks[i];
+  const obj = isBoard() ? boards[i] : isLab() ? waves[i] : breaks[i];
   if (isBoard()) s.index = i;
   else {
-    if (isWaves()) s.waveIndex = i;
+    if (isLab()) s.waveIndex = i;
     else s.model = i;
     s.shape = obj.shape;
+    s.right = !!obj.right;
     for (let key of ["h", "width", "curl", "wind", "chop", "peel"])
       s[key] = obj[key];
   }
-  if (isWaves()) {
+  if (isLab()) {
+    palette(lights.findIndex(([name]) => name === obj.weather));
+    origin();
     if (mode === "ride") shot = null;
-    if (mode === "shape") {
-      origin();
-      if (playing) s.phase = 0.418;
-    }
-    $("h1").textContent = obj.name;
-    id("lead").textContent = obj.detail;
-    syncShape();
-  } else id("detail").textContent = obj.detail;
-  id("selection").textContent = isBoard()
-    ? obj.length + " " + obj.name.toLowerCase()
-    : "";
-  if (opened === "adjust") hidePop();
-  dirty = true;
-}
-function syncShape() {
-  for (const el of document.querySelectorAll("[data-shape]")) {
-    el.value = s[el.dataset.shape];
-    el.sync();
+    s.cut = -0.35;
+    if (playing) s.phase = 0.418;
+  } else {
+    id("detail").textContent = obj.detail;
+    id("selection").textContent = isBoard()
+      ? obj.length + " " + obj.name.toLowerCase()
+      : "";
   }
+  hidePop();
+  dirty = true;
 }
 function lesson() {
   const { title, lead, detail, controls: spec } = chapter;
@@ -329,52 +306,92 @@ function lesson() {
   id("diagram").classList.toggle("scrub", [2, 3, 4].includes(s.kind));
   id("diagram").setAttribute("aria-label", title + " " + lead);
   id("lesson").classList.toggle("science", !!spec);
-  id("lesson").classList.toggle("waves", isWaves());
-  stage.classList.toggle("waves", isWaves());
-  id("shapeControls")?.remove();
   controls.replaceChildren();
   if (spec) {
     for (const args of spec) range(controls, ...args);
   } else {
     controls.innerHTML =
       '<div class="line"><span>' +
-      (isBoard() ? "Board shape" : isWaves() ? "Wave shape" : "Break type") +
+      (isBoard() ? "Board shape" : "Break type") +
       '</span><output id="selection"></output></div>';
-    const index = isBoard() ? s.index : isWaves() ? s.waveIndex : s.model;
-    if (isWaves()) {
-      const sliders = document.createElement("div");
-      sliders.id = "shapeControls";
-      id("copy").append(sliders);
-      range(sliders, "Height", "h", 1.3, 5, 0.1, " m");
-      range(sliders, "Curl", "curl", 0.1, 1.16, 0.01, "");
-    }
-    choice(
-      controls,
-      isBoard() ? boards : isWaves() ? waves : breaks,
-      index,
-      selectExample,
-    );
+    const index = isBoard() ? s.index : s.model;
+    choice(controls, isBoard() ? boards : breaks, index, selectExample);
     selectExample(index);
+  }
+}
+const local = location.protocol === "file:";
+const labPath = ["/wave-lab", "/simulator"].includes(
+  location.pathname.replace(/\/$/, ""),
+);
+function placeTimeline() {
+  if (isLab() || clean) stage.append(progress);
+  else id("speed").before(progress);
+  progress.setAttribute(
+    "aria-label",
+    clean ? "Seek through the film" : "Scrub through the wave",
+  );
+}
+function layout() {
+  placeTimeline();
+  const lab = isLab(),
+    types = id("waveTypes");
+  document.body.classList.toggle("simulator", lab);
+  id("labBrand").hidden = !lab;
+  id("labBrand").href = labPath ? "/#breaks" : "#breaks";
+  id("adjust").hidden = lab;
+  id("info").hidden = lab;
+  id("lesson").hidden = lab;
+  types.hidden = !lab;
+  types.replaceChildren();
+  if (lab) {
+    id("filmActions").before(id("views"));
+    choice(types, waves, s.waveIndex, selectExample);
+    selectExample(s.waveIndex);
+    if (sound) {
+      sound = false;
+      audio.enable(false);
+      glyph(id("sound"), "mute", "Turn sound on");
+    }
+  } else {
+    types.before(id("views"));
+    lesson();
   }
 }
 function go() {
   if (clean) focus(false);
+  hidePop();
   dismissFilm();
   pointers.clear();
   const key = location.hash.slice(1);
-  chapter = chapters.find((c) => c.name.toLowerCase() === key) || chapters[5];
+  const wasLab = isLab();
+  chapter =
+    ["waves", "wave-lab", "simulator"].includes(key) || (labPath && !key)
+      ? simulator
+      : chapters.find((c) => c.name.toLowerCase() === key) || chapters[5];
   for (let a of $("nav").children)
     if (a.textContent === chapter.name) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
-  document.title = chapter.name + " · How waves work · Foam";
+  document.title = isLab()
+    ? "Wave Lab · Foam"
+    : chapter.name + " · How waves work · Foam";
   s.kind =
-    chapter.key === "breaks" || isWaves()
+    chapter.key === "breaks" || isLab()
       ? 0
       : chapter.key === "boards"
         ? 6
         : chapters.indexOf(chapter) + 1;
-  if (!isWaves()) s.shape = undefined;
-  if (isWaves()) s.phase = 0.418;
+  if (!isLab()) {
+    s.shape = undefined;
+    s.right = false;
+    if (wasLab) palette(0);
+  }
+  if (isLab()) {
+    s.phase = 0.418;
+    s.speed = 0.65;
+    speedLabel();
+    id("diagram").hidden = true;
+    id("lesson").classList.remove("science");
+  }
   s.clock = s.kind === 3 ? 4 : 0;
   origin();
   shot = null;
@@ -386,14 +403,16 @@ function go() {
     "Drag to look around. Scroll or pinch to zoom.",
   );
   id("top").hidden = !isBreak() || !webgl;
-  id("sound").hidden = isBoard() || s.kind === 3;
-  id("playback").hidden = isBoard();
-  id("sun").hidden = isBoard() || s.kind === 3;
-  progress.hidden = !isBreak() && s.kind !== 4 && s.kind !== 3 && s.kind !== 2;
+  id("sound").hidden = isBoard() || s.kind === 3 || isLab();
+  id("playback").hidden = isBoard() || isLab();
+  id("tools").hidden = isLab();
+  id("sun").hidden = isLab() || isBoard() || s.kind === 3;
+  progress.hidden =
+    !webgl || (!isBreak() && s.kind !== 4 && s.kind !== 3 && s.kind !== 2);
   views();
-  changeView(isBoard() ? "custom" : isWaves() ? "shape" : "orbit");
-  lesson();
-  if (!reduce.matches)
+  changeView(isBoard() ? "custom" : "orbit");
+  layout();
+  if (!isLab() && !reduce.matches)
     id("lesson").animate(
       [
         { opacity: 0.45, transform: "translateY(4px)" },
@@ -403,30 +422,24 @@ function go() {
     );
   window.scrollTo(0, 0);
 }
-$("nav").innerHTML = chapters
-  .map((c) => '<a href="#' + c.name.toLowerCase() + '">' + c.name + "</a>")
-  .join("");
-const cutBox = document.createElement("label");
-cutBox.id = "cutBox";
-cutBox.innerHTML =
-  'Slice<input id="cut" type="range" min="-2" max="1.4" step=".01" aria-label="Position along the wave">';
-stage.append(cutBox);
-id("cut").oninput = (e) => {
-  s.cut = +e.target.value;
-  setCut();
-  dirty = true;
-};
+$("nav").innerHTML =
+  chapters
+    .map((c) => '<a href="#' + c.name.toLowerCase() + '">' + c.name + "</a>")
+    .join("") +
+  '<a class="labEntry" href="' +
+  (local ? "#wave-lab" : "/wave-lab") +
+  '">Wave Lab</a>';
 function reset() {
   origin();
   if (isBreak()) {
     s.phase = 0.418;
-    selectExample(isWaves() ? s.waveIndex : s.model);
+    selectExample(isLab() ? s.waveIndex : s.model);
     s.cut = -0.35;
     setCut();
   }
   s.clock = s.kind === 3 ? 4 : 0;
-  palette(0);
-  changeView(isBoard() ? "custom" : isWaves() ? "shape" : "orbit");
+  if (!isLab()) palette(0);
+  changeView(isBoard() ? "custom" : "orbit");
 }
 function reveal() {
   document.body.classList.remove("idle");
@@ -437,13 +450,14 @@ function reveal() {
 function focus(on) {
   hidePop();
   clean = on;
+  placeTimeline();
   document.body.classList.toggle("clean", on);
-  id("exit").hidden = !on;
+  id("player").hidden = !on;
+  id("replay").hidden = true;
+  if (on) id("saveFilm").focus({ preventScroll: true });
   if (!on && film !== null) {
-    if (exporting) {
-      exporting.abort();
-      id("saveFilm").focus({ preventScroll: true });
-    }
+    exporting?.abort();
+    id("film").focus({ preventScroll: true });
     exporting = null;
     id("saving").hidden = true;
     document.body.classList.remove("exporting");
@@ -459,12 +473,17 @@ function focus(on) {
   dirty = true;
 }
 const filmLength = 24;
-const filmPhase = (t) => 0.27 + 0.018 * t;
+const filmPhase = (t) => 0.14 + 0.018 * t;
 function seekFilm(t) {
   film = t;
   s.phase = filmPhase(t);
   s.exposure = clamp(
-    Math.min(t, Math.abs(t - 9), Math.abs(t - 16), filmLength - t) / 0.24,
+    Math.min(
+      t,
+      Math.abs(t - 9),
+      Math.abs(t - 16),
+      exporting ? filmLength - t : 1,
+    ) / 0.24,
   );
 }
 function playFilm() {
@@ -518,12 +537,11 @@ function exportProgress(value) {
   id("percent").textContent = value + "%";
 }
 async function saveFilm() {
-  if (film !== null || !isBreak()) return;
-  const name = (
-    isWaves() ? waves[s.waveIndex] : breaks[s.model]
-  ).name.toLowerCase();
+  if (film === null || exporting || !isBreak()) return;
+  const name = (isLab() ? waves[s.waveIndex] : breaks[s.model]).name
+    .toLowerCase()
+    .replaceAll("’", "");
   const portrait = innerHeight > innerWidth;
-  playFilm();
   const job = new AbortController();
   exporting = job;
   const { signal } = job;
@@ -643,15 +661,31 @@ id("sound").onclick = async () => {
 };
 id("pause").onclick = () => pause(playing);
 id("film").onclick = playFilm;
+id("replay").onclick = () => {
+  seekFilm(0);
+  pause(false);
+  id("replay").hidden = true;
+};
 id("reset").onclick = reset;
-id("full").onclick = () => focus(true);
 id("exit").onclick = () => focus(false);
-id("sun").onclick = () => options("sun");
-id("adjust").onclick = () => options("adjust");
+id("sun").onclick = () => {
+  hidePop();
+  palette((s.light + 1) % weatherIcons.length);
+};
+id("adjust").onclick = settings;
 progress.oninput = () => {
-  pause(true);
-  if (isBreak()) s.phase = +progress.value;
-  else
+  if (film !== null) {
+    seekFilm(Math.min(filmLength - 0.24, filmLength * Number(progress.value)));
+    id("replay").hidden = true;
+    pause(false);
+  } else if (isLab()) {
+    s.phase = Number(progress.value);
+    dirty = true;
+  } else if (isBreak()) {
+    s.phase = Number(progress.value);
+    pause(true);
+  } else {
+    pause(true);
     s.clock =
       +progress.value *
       (s.kind === 3
@@ -659,6 +693,7 @@ progress.oninput = () => {
         : s.kind === 2
           ? s.period - 0.001
           : beat() - 0.001);
+  }
   fill(progress);
 };
 function beat() {
@@ -692,11 +727,12 @@ function pinch() {
 function zoom(factor) {
   if (s.kind === 3) s.zoom = clamp(s.zoom / factor, 0.65, 1.06);
   else if (mode === "ride") s.rideFov = clamp(s.rideFov * factor, 45, 86);
-  else if (mode === "orbit" || mode === "shape")
+  else if (mode === "orbit")
     s.dist = clamp(s.dist * factor, isBreak() ? 1.6 : 1.85, 12);
   dirty = true;
 }
 function move(dx, dy, sun) {
+  if (s.right && mode !== "slice") dx = -dx;
   if (isBoard()) {
     const portrait = board.clientWidth < board.clientHeight;
     s.angle += (portrait ? dx : dy) * 0.014;
@@ -708,14 +744,6 @@ function move(dx, dy, sun) {
   } else if (sun) {
     s.az -= dx * 0.006;
     s.el = clamp(s.el - dy * 0.006, 0.02, 1.5);
-  } else if (mode === "shape") {
-    s.h = clamp(s.h - (6 * dy) / stage.clientHeight, 1.3, 5);
-    s.curl = clamp(
-      s.curl + (1.75 * dx) / Math.min(stage.clientWidth, 600),
-      0.1,
-      1.16,
-    );
-    syncShape();
   } else if (mode === "ride") {
     s.pan += dx * 0.005;
     s.tilt = clamp(s.tilt + dy * 0.005, -1.22, 1.22);
@@ -763,7 +791,7 @@ for (const el of [board, sea]) {
     if (
       isBoard() ||
       mode === "slice" ||
-      (innerHeight < stage.offsetHeight + 250 && !clean)
+      (innerHeight < stage.offsetHeight + 250 && !clean && !isLab())
     )
       return;
     e.preventDefault();
@@ -781,16 +809,15 @@ window.onkeydown = (e) => {
     if (clean) focus(false);
     else if (opened) hidePop();
     else if (isBreak()) changeView("orbit");
-  } else if (e.key === "h") focus(!clean);
-  else if (
+  } else if (
     e.code === "Space" &&
+    !clean &&
     !e.target.closest("button,a,input") &&
     !isBoard()
   ) {
     e.preventDefault();
     pause(playing);
-  } else if (isWaves() && !clean && e.key === "w") changeView("shape");
-  else if (isBreak() && !clean && ["o", "r", "s"].includes(e.key))
+  } else if (isBreak() && !clean && ["o", "r", "s"].includes(e.key))
     changeView({ o: "orbit", r: "ride", s: "slice" }[e.key]);
   else if (e.key.startsWith("Arrow") && e.target.matches("canvas")) {
     e.preventDefault();
@@ -870,34 +897,6 @@ function draw(w, h, instant = false) {
     else section(ctx, s, w / ratio, h / ratio, shot);
   }
 }
-id("photo").onclick = () => {
-  const factor = clamp(
-    2560 / Math.max(stage.clientWidth, stage.clientHeight),
-    1,
-    4,
-  );
-  const w = Math.round(stage.clientWidth * factor),
-    h = Math.round(stage.clientHeight * factor);
-  draw(w, h, true);
-  let image = isBoard() ? board : sea;
-  if (s.section || s.kind === 3) {
-    image = document.createElement("canvas");
-    image.width = w;
-    image.height = h;
-    const ctx = image.getContext("2d");
-    ctx.drawImage(sea, 0, 0);
-    ctx.drawImage(slice, 0, 0);
-  }
-  image.toBlob((blob) => {
-    if (!blob) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "foam-" + chapter.name.toLowerCase() + ".png";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  });
-  dirty = true;
-};
 let delta = 0,
   slow = 0,
   fast = 0,
@@ -925,7 +924,7 @@ function tick(now) {
   delta = clamp(raw, 0.001, 0.12);
   const run =
     playing &&
-    !(mode === "shape" && pointers.size) &&
+    !progress.matches(":active") &&
     !isBoard() &&
     !id("about").open &&
     !document.hidden;
@@ -935,7 +934,11 @@ function tick(now) {
     s.clock += elapsed;
     if (film !== null) {
       seekFilm(film + delta);
-      if (film >= filmLength) focus(false);
+      if (film >= filmLength) {
+        seekFilm(filmLength - 0.24);
+        pause(true);
+        id("replay").hidden = false;
+      }
     }
   }
   if (sound)
@@ -949,14 +952,19 @@ function tick(now) {
     });
   if (dirty || run) {
     dirty = false;
-    if (!progress.hidden && film === null) {
-      progress.value = isBreak()
-        ? s.phase
-        : s.kind === 3
-          ? (s.clock % travelSeconds) / travelSeconds
-          : s.kind === 2
-            ? (s.clock % s.period) / s.period
-            : (s.clock % beat()) / beat();
+    if (!progress.hidden) {
+      progress.value =
+        film !== null
+          ? id("replay").hidden
+            ? film / filmLength
+            : 1
+          : isBreak()
+            ? s.phase
+            : s.kind === 3
+              ? (s.clock % travelSeconds) / travelSeconds
+              : s.kind === 2
+                ? (s.clock % s.period) / s.period
+                : (s.clock % beat()) / beat();
       fill(progress);
     }
     if (!id("diagram").hidden && !clean)

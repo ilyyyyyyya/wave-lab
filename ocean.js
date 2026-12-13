@@ -1,6 +1,15 @@
 import { dispersion, G } from "./figures.js";
 import * as T from "three";
-import { profile, envelope, N, span } from "./profile.js";
+import {
+  profile,
+  envelope,
+  N,
+  span,
+  impactHistory,
+  traceWidth,
+  traceSteps,
+  traceSpan,
+} from "./profile.js";
 function randomStream() {
   let seed = 33871;
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -120,12 +129,22 @@ vec2 curve(int i,float q){
  int j=seg*3;
  return b*b*b*pt(i,j)+3.*a*b*b*pt(i,j+1)+3.*a*a*b*pt(i,j+2)+a*a*a*pt(i,j+3);
 }
+// Linear samples of shoreward position, surface height, impact and spill
+// at the time of emission. The entire history covers a tenth of a cycle.
+uniform sampler2D landings;
+vec4 hitAt(float x, float age){
+ vec2 dims=vec2(textureSize(landings,0));
+ vec2 uv=vec2(x*.1+.5,age);
+ return texture(landings,(uv*(dims-1.)+.5)/dims);
+}
 `;
 const waveVS =
   sectionCurve +
   `
 varying vec3 P;
 varying vec4 surf;
+varying vec2 bubbles;
+varying float sheetDepth;
 varying vec2 coord;
 varying vec3 smoothN;
 vec3 train(vec2 dir,vec2 x,float wavelength,float height,float angle){
@@ -137,6 +156,8 @@ void main(){
  float x=position.x;
  float q=position.y;
  float a=phase*tau;
+ bubbles=vec2(0.);
+ sheetDepth=0.;
  if(kind<.5){
  vec2 cp=curve(row(x),q);
  vec2 edge=pt(row(x),19);
@@ -149,8 +170,6 @@ void main(){
  float z=cp.x+max(0.,-q)*5.-max(0.,q-6.)*5.;
  P=vec3(x,cp.y,z);
  float lip=exp(-sq((q-4.)*3.3))*smoothstep(.24,.92,k);
- float wash=smoothstep(.72,1.,k)*smoothstep(.62,1.42,z/scale)*(1.-smoothstep(.94,1.35,q));
- float white=max(broken*smoothstep(.08,.9,q)*(1.-smoothstep(4.8,5.8,q)),wash);
 
  float u=clamp(q,0.,6.);
  float lengthwise=(u-1.)*.76+min(0.,q)*5.+max(0.,q-6.)*5.;
@@ -159,6 +178,12 @@ void main(){
  // On the outside of the lip the sheet falls towards the tip.
  // Mirror the texture path around that tip to meet the rising face.
  float sheet=smoothstep(.2,.68,k);
+ // Estimate the thickness of the plunging sheet from opposite sides
+ // of the same profile. Only the nearly vertical, free lip is paired.
+ if(abs(q-4.)<1.) {
+   vec2 across=curve(row(x),8.-q)-cp;
+   sheetDepth=abs(dot(smoothN.zy,across))/faceScale;
+ }
  lengthwise-=2.*sheet*max(0.,lengthwise-2.28)*(1.-smoothstep(5.1,6.,u));
  coord=vec2(x,lengthwise);
  vec2 flow=coord/10.+vec2(0.,-phase);
@@ -173,11 +198,46 @@ void main(){
  float wrinkle=noiseAt(flow*3.)-.5;
  float rough=noiseAt(flow*9.+.1*wrinkle)-.5;
  float grit=noiseAt(flow*17.)-.5;
+ // The lip launches a jet, then a smaller splash where that jet lands.
+ // Carry aerated water away from its birth site and let it dissipate.
+ // Only the trough can carry wash. Never extend it onto the outer sea.
+ float wash=0., surge=0.;
+ if(q>0. && q<1.25 && abs(x)<5.){
+   float mask=smoothstep(.06,.33,q)*(1.-smoothstep(.96,1.25,q))*(1.-smoothstep(4.,5.,abs(x)));
+   float width=clamp(scale,.65,1.22);
+   float drift=.16*wrinkle+.071*rough+.028*grit;
+   for (int j=0;j<${traceSteps};j++){
+     float age=float(j)/${traceSteps - 1}.;
+     vec4 hit=hitAt(x+age*(.12*wrinkle+.04*rough),age);
+     float offset=(z-hit.x)/width-age*(.79+.4*wrinkle)-drift;
+     float amount=hit.z*(1.-age*age);
+     float foamPatch=amount*exp(-sq(offset/(.16+.21*age)));
+     wash=max(wash,foamPatch*(1.-.58*age));
+     bubbles.x+=.32*amount*exp(-sq((offset+.10)/(.27+.23*age)));
+     bubbles.y+=.35*age*foamPatch;
+   }
+   bubbles*=mask;
+   wash*=mask;
+   vec4 previous=hitAt(x,.19);
+   float front=(z-previous.x)/width-drift*.45;
+   float rebound=exp(-sq((front-.125)*8.3))*previous.z;
+   vec4 older=hitAt(x,.47);
+   float second=exp(-sq(((z-older.x)/width-.39-drift)*7.7))*older.z;
+   surge=mask*(.12*rebound+.044*second)*(.89+.72*wrinkle+.55*rough+.31*grit);
+ }
+ float white=max(broken*smoothstep(.08,.9,q)*(1.-smoothstep(4.8,5.8,q)),wash);
+ // In spilling water the top breaks first and whitewater rolls down the face.
+ float feather=(1.-smoothstep(.48,.77,k))*smoothstep(.015,.32,broken)*(1.-smoothstep(.6,1.,broken));
+ white=max(white,feather*smoothstep(2.,4.3,q+.54*wrinkle)*(1.-smoothstep(4.85,5.35,q)));
  float crestBump=(wrinkle*.037+rough*.017+grit*.006)*chop;
- float bump=crestBump+lip*(rough*.038+grit*.021)+(abs(rough)*.042+grit*.022+wrinkle*.115)*white;
+ float bump=crestBump+surge+lip*(rough*.038+grit*.021)+(abs(rough)*.042+grit*.022+wrinkle*.115)*white;
+ // Finer transverse ripples ride up the face and stretch over the crest.
+ float sheetMask=smoothstep(1.,2.2,q)*(1.-smoothstep(5.1,5.8,q))*sheet;
+ float ribs=noiseAt(flow*vec2(13.,1.7)+.024*wrinkle)-.5;
+ bump+=sheetMask*ribs*(.018+.056*lip);
  float fade=section>.5?1.-smoothstep(cut-.18,cut,x):1.;
- P+=fade*(vec3(0.,bump,.52*bump)+sw*dist+micro*chop*(1.-smoothstep(.93,1.46,q)));
- surf=vec4(k,lip,white,q);
+ P+=fade*(vec3(0.,bump,.52*bump+.23*surge)+smoothN*(sheetMask*.023*ribs)+sw*dist+micro*chop*(1.-smoothstep(.93,1.46,q)));
+ surf=vec4(k*smoothstep(.0,.44,q)*(1.-smoothstep(5.35,6.,q)),lip,white,q);
  }else{
   // A broader patch outside the surf zone. Periods in seconds, distances in metres.
   vec2 domain=position.z*vec2(0.,1.)+vec2(x,0.);
@@ -228,6 +288,8 @@ const waterShader =
   `
 varying vec3 P,smoothN;
 varying vec4 surf;
+varying vec2 bubbles;
+varying float sheetDepth;
 varying vec2 coord;
 void main(){
  if(section>.5 && P.x>cut) discard;
@@ -245,6 +307,11 @@ void main(){
  vec4 c=texture(tex,p*vec2(19.,11.)+a.gb*.052);
  vec2 d=texture(tex,p*vec2(43.,27.)+.17*b.r).gb;
  float lines=(a.r*.32+b.r*.33+c.r*.23+d.x*.12);
+ float sheetMask=smoothstep(.25,.86,k)*smoothstep(1.75,3.15,surf.w)*(1.-smoothstep(5.05,5.65,surf.w));
+ vec2 flowUV=vec2(p.x,p.y+.012*lines);
+ flowUV.x+=.0034*(b.r-.5)+.0015*(c.r-.5)+.00052*(d.x-.5);
+ vec4 strands=texture(tex,flowUV*vec2(68.,3.5));
+ vec4 capillary=texture(tex,flowUV*vec2(146.,13.)+strands.rb*.052);
  vec3 N=normalize(cross(dFdx(P),dFdy(P)));
  vec3 S=normalize(smoothN);
  if(dot(S,N)<0.)S=-S;
@@ -254,6 +321,7 @@ void main(){
  vec3 tangent=cross(bit,N);
  vec2 ripple=(a.gb-.5)*.21+(b.gb-.5)*.17+(c.gb-.5)*.105+(d-.5)*.086;
  ripple*=vec2(1.12, .61+.61*planar);
+ ripple+=sheetMask*(vec2(.24,.074)*(strands.gb-.5)+vec2(.18,.082)*(capillary.gb-.5));
  N=normalize(N+chop*(tangent*ripple.x+bit*ripple.y));
  if(dot(N,v)<0.)N=-N;
  vec3 R=reflect(-v,N);
@@ -289,13 +357,34 @@ void main(){
  col*=1.-.42*inside;
  if(kind<.5){
   col*=mix(vec3(1.),vec3(.61,.82,.93),shade);
-  col+=vec3(.32,.36,.2)*crest*through*back*smoothstep(.62,1.,height);
+  col+=vec3(.26,.28,.16)*crest*through*back*smoothstep(.62,1.,height);
+  // Bubbles below the surface scatter light through the overlying water.
+  vec3 airLight=mix(crest,skyLow,.23+.28*light)*(.64+.36*through);
+  col=mix(col,airLight,sat((bubbles.x+.6*bubbles.y)*(.65+veins)));
  }
  vec3 refl=mix(deep*.82+crest*.09,sky(R),smoothstep(-.065,.165,R.y));
- refl=mix(refl,deep+(.14+.21*sat(R.y))*crest,inside*.88);
+ // A glancing ray inside the barrel can still see the opening. Rays
+ // turned into the wall reflect the darker, green underside of the lip.
+ float opening=smoothstep(.58,.96,R.x)*smoothstep(-.05,.15,R.y);
+ vec3 interior=mix(deep+(.09+.20*sat(R.y))*crest,sky(R),opening*.8);
+ refl=mix(refl,interior,inside*.91);
  // The falling sheet shades the reflected sky across the trough.
  refl=mix(refl,deep+.15*crest,shade*.58*(1.-smoothstep(.08,.54,P.y)));
  col=mix(col,refl,fresnel);
+ // At the rim, rays bend through a short water path. Red light is
+ // attenuated faster than blue-green on a longer path through the sheet.
+ float rimMask=sheetMask*(1.-smoothstep(.04,.74,abs(surf.w-4.)));
+ vec3 refracted=refract(-v,N,.7502);
+ float path=(.025+sheetDepth)*(.95+.47*(a.r-.5)+.28*(strands.r-.5))/max(.36,abs(dot(N,refracted)));
+ vec3 transmitted=exp(-vec3(6.5,2.4,1.55)*path);
+ vec3 behind=mix(deep+crest*.24,skyLow,sat(.34+refracted.y*.72+.24*back));
+ vec3 glass=mix(crest*.51,behind,transmitted)*(.65+.42*through);
+ col=mix(col,glass,.75*rimMask*(1.-.65*white));
+ // Moving caustic bands swept up the face beneath the curl.
+ float arc=smoothstep(.41,.91,k)*smoothstep(.4,1.35,surf.w)*(1.-smoothstep(2.1,3.4,surf.w));
+ float focus=.62*b.r+.38*strands.r+.14*(capillary.r-.5);
+ float caustics=pow(sat(1.-abs(focus-.49)*4.),4.);
+ col+=crest*(.024+.23*caustics)*arc*(.28+.72*through);
  float spec=sat(dot(R,sun));
  col+=beam*(1.-.98*inside)*(1.-.94*shade)*((.16+.36*fresnel)*pow(spec,62.)+1.47*pow(spec,870.)+2.1*pow(spec,5300.));
  float foam=0.;
@@ -313,7 +402,12 @@ void main(){
  float jet=smoothstep(.16,.61,k)*smoothstep(.24,.94,lip);
  // Stretch the surface detail along the flow, then break it into threads.
  float fine=texture(tex,p*vec2(73.,6.)+vec2(.036*b.r,.06*a.r)).r;
- float streak=pow(sat(.5+(fine-.5)*.85+(filament-.5)*.29),3.);
+ float streak=pow(sat(.5+(fine-.5)*.62+(filament-.5)*.26+(capillary.r-.5)*.4),3.);
+ // Thin, broken silver threads in the moving sheet.
+ float fibres=smoothstep(.49,.86,.31*capillary.r+.34*strands.r+.24*filament+.11*foamGrain);
+ float caustic=pow(sat(1.-abs(strands.r-.52)*2.4),11.);
+ col+=mix(skyLow,beam,.25)*sheetMask*(.18+.37*through)*(fibres*.82+.11*caustic+.1*(capillary.r-.5));
+ col+=crest*sheetMask*(.52*through+.12)*(.31*(a.r-.5)+.38*(b.r-.5));
  float facing=sat(1.-abs(dot(N,v)));
  col+=crest*(streak-.13)*(.15+.37*through)*litEdge;
  col+=skyLow*streak*facing*litEdge*(.1+.2*through);
@@ -325,10 +419,11 @@ void main(){
  col+=mix(crest,beam,.42)*pow(strand,5.)*litEdge*.3;
  foam=smoothstep(.12,.54,white*(.49+.61*lines)+lip*(.05+.49*froth+.42*(strand-.5))+.065*lace+.39*(dots-.54)+.14*veins-.045+.16*(foamGrain-.5));
  foam=max(foam,smoothstep(.078,.01+.078,.078+white*.1-breakup)*smoothstep(.08,.9,white)*.8);
- foam=max(foam,jet*(.23+.48*fringe+.28*(dots-.5)));
+ foam=max(foam,jet*(.24+.52*fringe+.37*(dots-.5)));
+ foam=max(foam,rimMask*smoothstep(.48,.78,.54*strands.r+.28*capillary.r+.18*dots)*(.44+.51*jet));
  // Shallow bubbles and a bright, torn edge where the lip enters the trough.
  float impact=smoothstep(.67,1.,k)*(1.-smoothstep(.08,.46,height));
- float contact=exp(-sq((P.z/scale-1.02)*4.1))*impact;
+ float contact=white*impact*(1.-smoothstep(1.,1.25,surf.w));
  vec2 frothUV=P.xz*vec2(1.7,1.1)-vec2(0.,phase*2.);
  float air=turbulence(frothUV+.23*a.r+.1*c.r);
  float laceEdge=smoothstep(.36,.66,air+.24*(foamGrain-.5));
@@ -339,9 +434,13 @@ void main(){
  float cells=texture(tex,tile).r*.57+texture(tex,tile*2.4).r*.25+dots*.18;
  float rim=1.-smoothstep(.008,.057,abs(cells-.45));
  float frothy=smoothstep(.08,.67,white);
- foam=mix(foam,.24+.66*smoothstep(.35,.57,cells)+rim*.32+.18*foamGrain,frothy);
+ float aged=sat(3.8*bubbles.y);
+ // The edges of older whitewater break up into filaments and clear patches.
+ foam=max(foam,aged*smoothstep(.45,.67,cells+.14*veins));
+ foam=mix(foam,.12+.68*smoothstep(.32,.55+aged*.12,cells)+rim*.42+.17*foamGrain,frothy);
  foam=max(foam,rim*.41*smoothstep(.07,.55,white+lip*.45));
  foam=max(foam,lace*.055*smoothstep(.13,.88,k));
+ foam*=smoothstep(0.,.18,surf.w)*(1.-smoothstep(5.8,6.,surf.w));
  }else if(kind<1.5){
    foam=smoothstep(.08,.17,P.y)*smoothstep(.51,.72,lines);
  }
@@ -360,6 +459,47 @@ void main(){
  col=mix(col,skyLow,1.-exp(-.048*max(0.,dist-2.7)));
  gl_FragColor=vec4(grade(col),1.);
 }`;
+// A short, torn sheet stretches away from the free edge. Its roots are
+// on the same tip as the droplets. Gravity separates the ends into threads.
+const fringeVS =
+  sectionCurve +
+  lightSpace +
+  `
+varying vec2 edgeUV;
+varying vec4 lightEdge;
+void main(){
+ float x=position.x*4.5,t=position.y*.5+.5;
+ int i=row(x);
+ vec2 tip=pt(i,12),tangent=tip-pt(i,11),meta=pt(i,19);
+ vec2 dir=normalize(tangent+vec2(.0001,-.0001));
+ float draw=smoothstep(.23,.84,meta.x)*(1.-smoothstep(.06,.42,meta.y));
+ float rand=noiseAt(vec2(.93*x,-phase*3.));
+ float len=(.06+.12*rand)*draw;
+ vec2 jet=tip+dir*t*len;
+ jet.y-=t*t*len*.62;
+ jet.x+=.01*t*sin(28.*x+phase*tau*12.);
+ vec3 world=vec3(x+.009*t*(rand-.5),jet.y,jet.x);
+ float lit=exp(-1.67*thickness(sunSpace(world)));
+ float dry=smoothstep(-.09,.08,(jet.y-pt(i,3).y)/faceScale);
+ edgeUV=vec2(x,t);
+ lightEdge=vec4(mix(crest*.53,skyLow,.45+.41*lit)*exposure,draw*dry);
+ gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+}`;
+const fringeFS = `
+varying vec2 edgeUV;
+varying vec4 lightEdge;
+void main(){
+ float t=edgeUV.y;
+ vec2 uv=vec2(edgeUV.x,t*.09-phase*2.);
+ float spine=noiseAt(uv*vec2(1.1,.5));
+ uv.x+=t*.011*(spine-.5);
+ float strands=noiseAt(uv*vec2(5.,.86));
+ float fine=noiseAt(uv*vec2(24.,1.6));
+ float dots=noiseAt(uv*vec2(23.,8.));
+ float edge=.15*spine+.23*strands+.39*fine+.23*dots;
+ float threads=smoothstep(.38,.71,edge-t*.48)*(1.-t);
+ gl_FragColor=vec4(lightEdge.rgb*(.78+.44*fine),lightEdge.a*threads*(.17+.51*strands));
+}`;
 const droplets =
   sectionCurve +
   lightSpace +
@@ -369,52 +509,65 @@ varying vec4 tint;
 varying float grain;
 void main(){
  float v=position.z, x=position.x*8.6-4.45;
- float age=fract(position.y+phase*(v<.45?16.:23.));
+ float age=fract(position.y+phase*(v<.45?14.:23.));
  float r=fract(v*27.22),g=fract(v*36.81);
  float u=x+age*(.23*(g-.5)-.13*wind);
  int i=row(x);
  vec2 meta=pt(i,19);
- float power=smoothstep(.07,.77,meta.x);
+ float power=smoothstep(.28,.79,meta.x);
  float size,alpha;
  vec2 p;
  if(v<.45){
-   p=mix(pt(i,14),pt(i,15),r);
-   p.x+=-.04-.42*age*wind*(1.+g);
-   p.y+=.04+age*(.52+.52*r)*wind-.68*age*age+.09*sin(8.*x+phase*tau*9.)*age;
-   alpha=power*.15*(1.-age)*wind;
-   size=mix(.002+.007*g,.033+.185*age*r,smoothstep(.42,.9,r));
-   alpha*=mix(2.1,.65,smoothstep(.2,.69,r));
+   p=curve(i,4.71+.48*r);
+   float gust=.75+.29*sin(5.*x+phase*tau*6.)+.18*cos(12.*x+phase*tau*17.);
+   float plume=smoothstep(.33,.65,r);
+   float volume=smoothstep(.32,.86,meta.x)*(1.-.6*meta.y);
+   p.x+=-.012-.46*age*wind*(1.+g)*gust;
+   p.y+=.01+age*(.46+.49*r)*wind*gust-.67*age*age+.16*sin(8.*x+phase*tau*9.)*age;
+   alpha=volume*.28*(1.-age)*wind;
+   size=mix(.001+.006*g,.035+.29*age*r,plume);
+   alpha*=mix(1.84,.45,plume);
  }else if(v<.67){
    p=pt(i,12);
-   p.x+=.16*age*(.8+r);
+   p.x+=.17*age*(.8+r);
+   u+=.21*age*wind;
    p.y-=.28*age+age*age*.75;
-   alpha=power*(.27+.69*exp(-age*11.))*(1.-meta.y);
-   size=.001+.008*r+.013*exp(-age*14.);
+   alpha=power*(.48+.78*exp(-age*11.))*(1.-meta.y)*(1.-smoothstep(.25,.76,age));
+   size=.001+.007*r+.022*exp(-age*13.);
  }else{
-   vec2 tip=pt(i,12);
-   p=vec2(max(tip.x,scale)+age*(.55+1.43*r),.12+age*(1.06+1.35*g)-2.24*age*age+meta.y*.32);
-   float spill=max(meta.y,smoothstep(.78,1.,meta.x));
-   p.y+=.13*sin(x*5.+phase*tau*11.)*age;alpha=.29*spill;
-   size=mix(.001+.008*g,.045+.195*(1.-g)*r,smoothstep(.41,.68,r));
+   // Ballistic spray comes from the impact at birth, even when the
+   // break has moved on. The second burst starts downrange and later.
+   float second=step(.883,v);
+   vec4 hit=hitAt(x,age/(23.*${traceSpan})+second*.27);
+   float spill=max(.74*hit.w,hit.z);
+   float strength=1.-.39*second;
+   p=hit.xy;
+   u+=age*(.29+g*.13)*hit.z;
+   p.x+=(second*.34+age*(.25+.63*r)*strength)*clamp(scale,.65,1.22);
+   p.y+=.042+hit.w*.32+strength*(age*(1.13+1.21*g)-2.18*age*age);
+   p.y+=.14*sin(x*5.+phase*tau*11.)*age;
+   u+=age*(.27*wind+.12*g);
+   alpha=.46*spill*strength;
+   size=mix(.001+.006*g,.04+.16*(1.-g)*r,smoothstep(.41,.68,r));
    // Fine spray above heavier, aerated water near impact.
    alpha*=mix(.87,1.16,smoothstep(.4,.8,r));
-   alpha*=mix(2.6,.41,smoothstep(.41,.68,r));
+   alpha*=mix(2.2,.38,smoothstep(.41,.68,r));
    // Low plumes rise out of the impact line, with denser patches
    // where the wave hits harder. Smaller drops follow the air above.
    float plume=smoothstep(.51,.76,r);
-   p.x-=age*plume*(.25+.32*r);
+   p.x-=age*plume*(.12+.18*r);
    p.y-=age*plume*.68*g;
-   size=mix(size,.084+.34*age*(1.-.61*g),plume);
+   size=mix(size,.061+.41*age*(1.-.55*g),plume);
    alpha*=mix(1.,.92+.51*sin(12.*x+phase*tau*10.),plume);
  }
  vec3 world=vec3(u,p.y,p.x);
  vec4 clip=projectionMatrix*viewMatrix*vec4(world,1.);
  gl_Position=clip;
  gl_PointSize=clamp(px*size/max(.1,clip.w),1.,85.);
- float fade=smoothstep(.0,.055,age)*(1.-smoothstep(.58,1.,age))*smoothstep(.06,.29,p.y);
+ float fade=smoothstep(.0,.065,age)*(1.-smoothstep(.62,1.,age))*smoothstep(-.08,.18,p.y);
  float light=sat(dot(normalize(world-cameraPosition),sun));
- float direct=exp(-2.83*thickness(sunSpace(world)));
- vec3 mist=mix(mix(deep,skyLow,.63),beam,.38+.61*light);
+ float direct=exp(-1.58*thickness(sunSpace(world)));
+ vec3 mist=mix(mix(deep,skyLow,.72),beam,.52+.47*light);
  mist*=mix(vec3(.63,.74,.87),vec3(1.13),direct);
  tint=vec4(mist*(.9+.19*r)*exposure,fade*alpha);
  grain=g;
@@ -432,7 +585,18 @@ export function ocean(canvas, onReady) {
     camera = new T.PerspectiveCamera(48, 1, 0.014, 170);
   const buffer = new Float32Array(40 * N);
   const table = new T.DataTexture(buffer, 10, N, T.RGBAFormat, T.FloatType);
+  const trace = new Float32Array(traceWidth * traceSteps * 4);
+  const packed = new Uint16Array(trace.length);
+  const landings = new T.DataTexture(
+    packed,
+    traceWidth,
+    traceSteps,
+    T.RGBAFormat,
+    T.HalfFloatType,
+  );
+  landings.minFilter = landings.magFilter = T.LinearFilter;
   const uniforms = {
+    landings: { value: landings },
     buoy: { value: new T.Vector3() },
     table: { value: table },
     tex: { value: patterns() },
@@ -489,7 +653,7 @@ export function ocean(canvas, onReady) {
    gl_FragColor=vec4(grade(c),1.);
  }`,
   );
-  const geometry = new T.PlaneGeometry(2, 2, 672, 256);
+  const geometry = new T.PlaneGeometry(2, 2, 672, 320);
   const pos = geometry.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     let x = Math.round(pos.getX(i) * 336) / 64,
@@ -503,11 +667,15 @@ export function ocean(canvas, onReady) {
     );
   }
   add(geometry, waveVS, waterShader);
+  const fringe = add(new T.PlaneGeometry(2, 2, 576, 6), fringeVS, fringeFS);
+  fringe.material.transparent = true;
+  fringe.material.depthWrite = false;
+  fringe.material.forceSinglePass = true;
   const spray = new T.BufferGeometry();
   spray.setAttribute(
     "position",
     new T.BufferAttribute(
-      Float32Array.from({ length: 102000 }, randomStream()),
+      Float32Array.from({ length: 159000 }, randomStream()),
       3,
     ),
   );
@@ -525,7 +693,7 @@ export function ocean(canvas, onReady) {
   float fog=texture(tex,p*1.4-grain).r;
   float fine=texture(tex,p*2.7+grain).r;
   float density=.46*detail+.31*fog+.23*fine;
-  float alpha=(1.-smoothstep(.0,.85,r))*smoothstep(.38,.69,density)*1.53;
+  float alpha=(1.-smoothstep(.0,.94,r))*smoothstep(.27,.75,density)*1.34;
   gl_FragColor=vec4(tint.rgb,tint.a*alpha);
  }`,
     true,
@@ -571,12 +739,19 @@ export function ocean(canvas, onReady) {
     if (!s.kind && hash !== last) {
       for (let i = 0; i < N; i++)
         profile(s, frame, (2 * span * i) / (N - 1) - span, buffer, i * 40);
+      impactHistory(s, trace);
+      for (let i = 0; i < trace.length; i++)
+        packed[i] = T.DataUtils.toHalfFloat(trace[i]);
+      landings.needsUpdate = true;
       table.needsUpdate = true;
       last = hash;
     }
     camera.aspect = w / h;
     camera.fov = view.fov;
     camera.updateProjectionMatrix();
+    // Use the same coordinate frame for lighting and geometry on a right.
+    // Slice always looks straight along the crest from the annotated side.
+    if (s.right && !s.section) camera.projectionMatrix.elements[0] *= -1;
     camera.position.fromArray(view.pos);
     camera.lookAt(...view.target);
     if (view.roll) camera.rotateZ(view.roll);
@@ -600,7 +775,7 @@ export function ocean(canvas, onReady) {
       marker.rotation.x = 0.14 * Math.sin(a);
       uniforms.buoy.value.copy(marker.position);
     }
-    drops.visible = !s.kind && !s.section;
+    fringe.visible = drops.visible = !s.kind && !s.section;
     if (!s.kind) {
       const key = [hash, s.sun, s.section, s.cut, s.chop].join();
       if (lastLight !== key) {

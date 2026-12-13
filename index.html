@@ -41,13 +41,17 @@
         <canvas id="sectionOverlay" hidden></canvas>
         <div id="loading">Drawing the sea…</div>
         <div id="top">
+          <a
+            id="labBrand"
+            href="#breaks"
+            aria-label="Foam Wave Lab, back to How waves work"
+            title="Back to How waves work"
+            hidden
+          >
+            <img src="foam.svg" alt="Foam" /><span>Wave Lab</span>
+          </a>
           <div id="filmActions">
-            <button id="film" aria-label="Watch film" data-icon="film">
-              Watch film
-            </button>
-            <button id="saveFilm" aria-label="Save film" data-icon="download">
-              Save film
-            </button>
+            <button id="film" title="Watch film" data-icon="play"></button>
           </div>
           <button
             id="adjust"
@@ -70,11 +74,15 @@
             <button id="speed" title="Playback speed">1×</button>
           </div>
           <div id="views"></div>
+          <div
+            id="waveTypes"
+            role="group"
+            aria-label="Break and wave type"
+            hidden
+          ></div>
           <div id="tools">
             <button id="reset" data-icon="reset" title="Reset view"></button>
-            <button id="sun" data-icon="sun" title="Light and sun"></button>
-            <button id="photo" title="Save a still" data-icon="camera"></button>
-            <button id="full" title="Hide controls" data-icon="full"></button>
+            <button id="sun" data-icon="sun" title="Change weather"></button>
           </div>
         </div>
         <div id="popover" hidden></div>
@@ -87,12 +95,11 @@
           </div>
           <button id="cancelFilm">Cancel</button>
         </div>
-        <button
-          id="exit"
-          data-icon="close"
-          title="Show controls"
-          hidden
-        ></button>
+        <div id="player" hidden>
+          <button id="replay" data-icon="reset" hidden>Replay</button>
+          <button id="saveFilm" data-icon="download">Download</button>
+          <button id="exit" data-icon="close" title="Close film"></button>
+        </div>
       </section>
       <section id="lesson">
         <div id="copy">
@@ -115,24 +122,23 @@
         <button title="Close" data-icon="close"></button>
       </form>
       <p>
-        These are examples you can change. They don’t describe today’s surf or
-        any particular beach.
+        Wave Lab illustrates five famous breaks. The wave shapes and lighting
+        are examples. For today’s surf, check the local forecast.
       </p>
       <h3>Try it</h3>
       <p>
-        On Waves, choose a shape. Drag up to lift the wave and right to curl the
-        lip. Switch to Orbit to turn the wave, Ride to see it from the water or
-        Slice to look inside. Drag the time slider to run the wave backwards.
+        Open Wave Lab and choose a wave. Drag to look around, or pinch or scroll
+        to zoom. Ride shows the view from the water. Slice shows a
+        cross-section. Drag the thin white line along the bottom to go back in
+        time.
       </p>
       <p>
-        In Waves and Breaks, Save film makes a 24-second video with your wave
-        and lighting. Turn sound on first to include the surf. Hold your phone
-        upright for a vertical film or sideways for a wide one.
+        Select the play triangle, then Download to save a 24-second video. Hold
+        your phone upright for a vertical film or sideways for a wide one.
       </p>
       <p class="desktop">
         Space pauses the scene. O, R and S switch between Orbit, Ride and Slice.
-        W returns to Shape on Waves. H hides the controls. Escape brings them
-        back.
+        Escape closes the film.
       </p>
       <h3>What the numbers mean</h3>
       <p>
@@ -172,6 +178,18 @@
           target="_blank"
           rel="noopener"
           >Jeschke and colleagues on drawing breaking waves</a
+        ><br />
+        <a
+          href="https://sanctuaries.noaa.gov/news/press/2007/pr041607_items.html"
+          target="_blank"
+          rel="noopener"
+          >NOAA’s maps of Mavericks</a
+        ><br />
+        <a
+          href="https://www.cambridge.org/core/journals/journal-of-fluid-mechanics/article/plunging-breakers-part-1-analysis-of-an-ensemble-of-wave-profiles/9DA630A5718361A3579618BB022B8F35"
+          target="_blank"
+          rel="noopener"
+          >How the lip falls and splashes back up</a
         ><br />
         <a
           href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/"

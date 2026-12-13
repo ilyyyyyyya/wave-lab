@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { envelope, profile, sample, TAU } from "./profile.js";
+import {
+  envelope,
+  profile,
+  sample,
+  TAU,
+  landing,
+  surfaceHeight,
+  impactHistory,
+  traceWidth,
+  traceSteps,
+  traceSpan,
+} from "./profile.js";
 import { getView } from "./view.js";
 import {
   dispersion,
@@ -9,7 +20,7 @@ import {
   groupSpeed,
   travelProgress,
 } from "./figures.js";
-import { breaks, waves } from "./guide.js";
+import { breaks, waves, lights } from "./guide.js";
 
 test("Deep water group speed and time to Sri Lanka in the default example", () => {
   assert.equal(groupSpeed(14).toFixed(1), "39.3");
@@ -71,7 +82,7 @@ test("Every camera stays finite even at the ends of the controls", () => {
             pitch: 0.035,
             dist: 3,
           };
-          for (const mode of ["shape", "orbit", "ride", "slice"]) {
+          for (const mode of ["orbit", "ride", "slice"]) {
             const view = getView(s, mode, aspect, null);
             assert.ok(
               [...view.pos, ...view.target, view.fov].every(Number.isFinite),
@@ -81,27 +92,57 @@ test("Every camera stays finite even at the ends of the controls", () => {
         }
 });
 
-test("The shape presets change the geometry along and across the crest", () => {
-  function row(shape, x, phase = 0.418) {
-    const preset = waves.find((w) => w.shape === shape);
-    return profile(preset, envelope({ ...preset, phase }), x);
-  }
-  // Last two fields of each row hold the reach of the lip and the amount of spill.
-  assert.equal(row("roller", 0)[39], 0);
-  assert.ok(row("crumble", -1)[39] > 0.9);
+function row(shape, x, phase = 0.418) {
+  const preset = waves.find((w) => w.shape === shape);
+  return profile(preset, envelope({ ...preset, phase }), x);
+}
+test("The five studies differ in direction, shoulder, impact and spill", () => {
+  assert.deepEqual(
+    waves.map((w) => [w.name, w.type, !!w.right]),
+    [
+      ["Queen’s", "Spill", true],
+      ["Uluwatu", "Wall", false],
+      ["Pipeline", "Barrel", false],
+      ["Mavericks", "Bowl", true],
+      ["Jaws", "A-frame", true],
+    ],
+  );
+  assert.equal(row("crumble", -1)[39], 1);
+  assert.equal(landing(row("crumble", -1))[2], 0);
   assert.ok(row("wall", 0)[38] < row("barrel", 0)[38]);
+  assert.ok(row("bowl", 0)[31] > row("bowl", 2)[31] * 1.35);
   for (const x of [-2, 2]) {
-    assert.ok(row("wedge", 0)[31] > 1.4 * row("wedge", x)[31]);
     assert.ok(row("split", 0)[39] > row("split", x)[39]);
     assert.ok(row("split", 0)[38] > 2 * row("split", x)[38]);
-    assert.ok(Math.abs(row("close", x)[38] - row("close", 0)[38]) < 0.05);
   }
-  assert.ok(row("close", 0, 0)[38] < row("close", 0)[38] * 0.3);
-  assert.ok(
-    sample(row("double", 0), 0.35)[1] > sample(row("barrel", 0), 0.35)[1] + 0.4,
-  );
 });
-
+test("An airborne lip makes no splash, then the impact reaches the trough and subsides", () => {
+  const jet = row("barrel", -0.5);
+  const [z, y, power] = landing(jet);
+  assert.equal(z, jet[24]);
+  assert.ok(jet[25] < y && power > 0.99);
+  const air = row("barrel", 0);
+  assert.ok(air[25] > landing(air)[1]);
+  assert.equal(landing(air)[2], 0);
+  assert.equal(landing(row("barrel", -0.5, 0.05))[2], 0);
+  assert.ok(row("barrel", -0.5, 0.83)[39] > 0.9);
+});
+test("Spray remembers past impacts through reverse scrubbing, looping and frame skips", () => {
+  const s = waves.find((w) => w.shape === "barrel");
+  const trace = (phase) =>
+    impactHistory(
+      { ...s, phase },
+      new Float32Array(traceWidth * traceSteps * 4),
+    );
+  const first = trace(0.418);
+  const i = (traceWidth - 1) * 0.45 * 4;
+  assert.deepEqual(first.slice(i, i + 4), landing(row("barrel", -0.5)));
+  const stride = traceWidth * 4;
+  const next = trace(0.418 + traceSpan / (traceSteps - 1));
+  assert.deepEqual(next.slice(stride), first.slice(0, -stride));
+  assert.deepEqual(trace(1), trace(0));
+  assert.deepEqual(trace(0.418), first);
+});
 test("Ride stays in air as the edited lip folds over", () => {
   // A ray straight up from the camera crosses an even number of water
   // surfaces in air, including both sides of an overhanging sheet.
@@ -145,7 +186,7 @@ test("Watch and Save follow all three shots, including from Slice", () => {
         const state = {
           ...preset,
           kind: 0,
-          phase: 0.27 + 0.018 * time,
+          phase: 0.14 + 0.018 * time,
           pan: 0,
           tilt: 0,
           rideFov: 67,
@@ -158,6 +199,27 @@ test("Watch and Save follow all three shots, including from Slice", () => {
         );
         assert.notDeepEqual(view.pos, previous);
         previous = view.pos;
+      }
+    }
+  }
+});
+
+test("Every wave has a distinct weather preset and view", () => {
+  assert.equal(new Set(waves.map((w) => w.weather)).size, waves.length);
+  for (const wave of waves) {
+    assert.ok(lights.some(([name]) => name === wave.weather));
+    assert.equal(wave.view.length, 3);
+    assert.ok(wave.view.every(Number.isFinite));
+  }
+});
+
+test("The lip and Slice use the same water level across the full trough", () => {
+  for (const preset of [...waves, ...breaks]) {
+    for (let x = -3; x <= 3; x += 0.5) {
+      const r = profile(preset, envelope({ ...preset, phase: 0.43 }), x);
+      for (let j = 0; j <= 20; j++) {
+        const [z, y] = sample(r, j / 20);
+        assert.ok(Math.abs(surfaceHeight(r, z) - y) < 0.0012, preset.name);
       }
     }
   }

@@ -2,6 +2,7 @@ import {
   envelope,
   profile,
   sample,
+  surfaceHeight,
   clamp,
   mix,
   smooth,
@@ -13,6 +14,7 @@ export function getView(s, mode, aspect, film) {
   const f = envelope(s),
     a = f.a;
   const narrow = clamp((1.54 - aspect) / 0.84);
+  const portrait = s.shape ? smooth(0.94, 0.44, aspect) : 0;
   const scale = 1 + 0.32 * narrow;
   const framing = 1 + 0.18 * smooth(2, 3.3, aspect);
   const basic = s.kind > 0;
@@ -20,23 +22,26 @@ export function getView(s, mode, aspect, film) {
     ? [0, 0, 0]
     : [-0.1 - 0.38 * narrow, 0.46 + 0.075 * narrow, 0.46];
   if (s.shape) {
+    const hollow = s.shape === "barrel" || s.shape === "bowl";
     const z =
       {
-        roller: -1.19,
-        wall: -0.13,
-        double: 0.94,
+        wall: -0.13 + 0.46 * portrait,
         crumble: 0.22,
         split: 0,
-        wedge: 0.13,
-        close: 0.18,
       }[s.shape] ?? 0.46;
-    const y =
-      0.18 + 0.27 * (s.h / 3) ** 0.63 + (s.shape === "wedge" ? 0.07 : 0);
+    const y = 0.18 + 0.27 * (s.h / 3) ** 0.63;
     centre = [
-      s.shape === "barrel" ? -0.12 - 0.4 * narrow : 0,
+      hollow ? -0.12 - 0.4 * narrow : 0,
       y + 0.075 * narrow,
-      z,
+      z + (hollow ? 0.22 * narrow + 0.17 * portrait : 0),
     ];
+    // The lip and the open shoulder sit on opposite sides of a tall crop.
+    if (s.shape === "wall") centre[0] -= 0.9 * portrait;
+    if (s.shape === "crumble") centre[0] += 0.3 * portrait;
+    if (hollow)
+      centre[0] +=
+        portrait *
+        (0.58 * clamp(f.pocket, -0.55, 1) - (s.shape === "bowl" ? 0.12 : 0.5));
   }
   function around(y, p, d, focus, fov) {
     const r = d * cos(p);
@@ -50,13 +55,15 @@ export function getView(s, mode, aspect, film) {
   }
   if (mode === "slice" && film === null) {
     const row = profile(s, f, s.cut);
-    const z = mix(row[30], row[6], 0.52);
+    const z = mix(row[30], Math.max(row[6], row[24]), 0.5);
     const d = Math.max(
       s.shape ? 2.58 * Math.max(1, row[31]) : 2.64,
       2.98 / aspect,
-      ((row[6] - row[30]) * 1.78) / aspect,
+      (Math.max(Math.abs(row[6] - row[30]), Math.abs(row[24] - row[30])) *
+        1.96) /
+        aspect,
     );
-    const middle = s.shape ? mix(row[7], row[31], 0.4) : 0.385;
+    const middle = s.shape ? mix(row[7], row[31], 0.48) : 0.385;
     return {
       pos: [s.cut + d, middle, z],
       target: [s.cut, middle, z],
@@ -69,38 +76,35 @@ export function getView(s, mode, aspect, film) {
       f.pocket -
       mix(0.04, 0.89, smooth(0.52, 1, s.curl)) * s.peel +
       0.09 * sin(a * 2);
-    if (s.shape === "roller") x = -1.3;
     if (s.shape === "split") x = Math.max(0, f.pocket - 0.45 * s.peel);
-    if (s.shape === "wedge") x = f.pocket;
-    if (s.shape === "close" || s.shape === "wall") x = -1.4;
+    if (s.shape === "wall") x = -1.4;
     const row = profile(s, f, x),
       base = row[7];
     let z =
       row[12] +
       mix(0.89, 0.47, smooth(0.52, 1, s.curl)) * f.scale +
       0.044 * sin(a * 3);
-    if (s.shape === "double") z = row[12] + 0.44 * f.scale;
     let y =
-      mix(
-        base,
-        row[31],
-        s.shape === "double" ? 0.57 : mix(0.65, 0.394, smooth(0.52, 1, s.curl)),
-      ) +
+      mix(base, row[31], mix(0.65, 0.394, smooth(0.52, 1, s.curl))) +
       0.024 * sin(a * 4);
     if (s.shape) {
       // As the lip drops below eye level, move into the opening between
-      // the steep face and the falling sheet. A closeout has no exit.
+      // the steep face and the falling sheet.
       const fall =
         smooth(0.9, 0.55, (row[25] - base) / (row[31] - base)) *
         smooth(0.03, 0.24, (row[24] - row[12]) / f.scale);
       y = mix(y, mix(base, row[31], 0.4), fall);
       z = mix(z, mix(row[12], row[24], 0.5), fall);
-      if (s.shape === "close") {
-        z = Math.max(z, row[24] + 0.27);
-        y = Math.max(y, base + 0.29);
-      }
     }
-    const aim = 0.12 + 0.085 * sin(a * 2) + pan;
+    // Keep the face in view when a phone crops the sides of the ride.
+    const towardFace = {
+      crumble: 0.63 + 0.39 * portrait,
+      wall: 0.31 * portrait,
+      split: 0.48 * portrait,
+      barrel: 0.16 * portrait,
+      bowl: 0.16 * portrait,
+    };
+    const aim = 0.12 + 0.085 * sin(a * 2) + pan - (towardFace[s.shape] || 0);
     return {
       pos: [x, y, z],
       target: [
@@ -109,7 +113,7 @@ export function getView(s, mode, aspect, film) {
         z + sin(aim),
       ],
       roll: 0.035 * sin(a * 3),
-      fov: clamp(s.rideFov + narrow * 12, 46, 98),
+      fov: clamp(s.rideFov + narrow * 12 + portrait * 12, 46, 105),
     };
   }
   if (film !== null) {
@@ -134,7 +138,15 @@ export function getView(s, mode, aspect, film) {
     return ride();
   }
   if (mode === "ride") return ride();
-  return around(yaw, pitch, dist * scale * framing, centre, basic ? 46 : 36);
+  const along = { wall: 0.26, barrel: 0.12, bowl: 0.12, split: 0.24 };
+  const shoulders = s.shape === "split" ? 1 + 0.12 * portrait : 1;
+  return around(
+    yaw + (along[s.shape] || 0) * portrait,
+    pitch,
+    dist * scale * framing * shoulders,
+    centre,
+    basic ? 46 : 36,
+  );
 }
 export function section(ctx, s, w, h, view) {
   const row = profile(s, envelope(s), s.cut);
@@ -143,14 +155,18 @@ export function section(ctx, s, w, h, view) {
     w / 2 - (z - view.target[2]) * scale,
     h / 2 - (y - view.target[1]) * scale,
   ];
-  const pt = (q) => map(sample(row, q));
+  // The jet keeps travelling into the water. Only outline its part in air.
+  const pt = (q) => {
+    const [z, y] = sample(row, q);
+    return map([z, q > 3 && q < 5 ? Math.max(y, surfaceHeight(row, z)) : y]);
+  };
   ctx.clearRect(0, 0, w, h);
   const fade = ctx.createLinearGradient(0, h * 0.18, 0, h);
   fade.addColorStop(0, "#128c93ea");
   fade.addColorStop(1, "#02182b");
   ctx.beginPath();
   ctx.moveTo(-5, pt(0)[1]);
-  for (let q = 0; q < 6; q += 0.016) ctx.lineTo(...pt(q));
+  for (let j = 0; j <= 384; j++) ctx.lineTo(...pt(j / 64));
   ctx.lineTo(w + 5, pt(6)[1]);
   ctx.lineTo(w + 5, h);
   ctx.lineTo(-5, h);
@@ -165,7 +181,11 @@ export function section(ctx, s, w, h, view) {
     crest = pt(5);
   function tag(name, [x, y], dx, dy) {
     const tx = clamp(x + dx, 43, w - 44),
-      ty = clamp(y + dy, 72, h - (w < 761 ? 122 : 82));
+      ty = clamp(
+        y + dy,
+        s.shape && w <= 735 && h > 520 ? 143 : 72,
+        h - (s.shape && h > 520 ? 126 : 88),
+      );
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, y);
