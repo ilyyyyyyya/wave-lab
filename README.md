@@ -1,13 +1,45 @@
-# Wave Lab
+# Foam · How waves work
 
-Open index.html directly in a WebGL 2 browser. No server or runtime downloads. Inspired by [Cloud Lab](https://github.com/lovisdotio/cloud-lab).
+[Open the interactive guide](https://wave-lab-ilya.vercel.app/) or open index.html on disk in a WebGL 2 browser. Seven short experiments follow wind, swell, travel, sets, shallows, breaks and boards. The landing view is the reef. The guide runs independently of the forecast service and makes no forecast requests.
 
-Drag to orbit, scroll or pinch to zoom. Sun moves the light. Ride places the camera inside the curl with drag to look around. Film loops a 24-second camera sequence. Use Space to pause, H to hide controls and Escape to return. Inspect cuts along the crest and can display surface normals.
+## Explore
 
-## Renderer
+- [Wind](https://wave-lab-ilya.vercel.app/#wind) shows wind building surface waves over a stretch of water. The amounts of chop and foam are illustrative.
+- [Swell](https://wave-lab-ilya.vercel.app/#swell) follows a float and the water below it. Radius, height and horizontal motion are exaggerated. The loop neglects drift.
+- [Travel](https://wave-lab-ilya.vercel.app/#travel) compares two groups from a fictional storm on the meridian south of Sri Lanka. Move the storm closer and compare arrivals. The clock compresses the later trip to 8.4 seconds, then holds for 1.6 seconds. The arcs convey direction and group speed. They omit currents, islands, coastal refraction and loss of energy.
+- [Sets](https://wave-lab-ilya.vercel.app/#sets) adds two equal-amplitude swells. Drag the graph to the lull. Natural sets include more periods and directions.
+- [Shallows](https://wave-lab-ilya.vercel.app/#shallows) calculates speed, wavelength and relative height over an idealised ramp in the chart. The ocean view illustrates the corresponding change in spacing with a compressed depth transition.
+- [Breaks](https://wave-lab-ilya.vercel.app/#breaks) shows four possible shapes. Pause and move the slice along the same crest. Use the sun control to change the light. The camera button saves the current scene as a PNG. Space toggles playback, O, R and S switch views, H hides the interface, Escape restores it.
+- [Boards](https://wave-lab-ilya.vercel.app/#boards) shows four rotatable models. Each fits its viewport independently. Lengths, rails, rocker and fin configurations are examples.
 
-Run sh build.sh after editing main.js or ocean.js. The checked-in lab.js includes Three.js under the MIT licence. In a bundled project import ocean from ocean.js as a named export. Calling ocean(canvas) returns a draw function taking state, camera position, target, pixel width and pixel height. See draw in main.js for the state and units.
+## How it works
 
-The mesh follows the break in a moving frame. The vertex shader bends a strip around an arc and returns the outer lip down the back. The arc varies along the crest and in time. The fragment shader perturbs normals from a seeded noise texture, approximates transmission from relative height and blends reflected sky using a Fresnel term. Particles follow the crest and fall away under a quadratic acceleration. Each preset varies the same underlying geometry or lighting.
+Settings, camera and controls live in main.js and view.js. guide.js holds the chapter text, presets and slider ranges. figures.js uses linear wave theory. T is period in seconds, g is 9.81 m/s², h is local depth in metres and k is wavenumber in radians per metre.
 
-Height is a nominal scale in metres. This is a visual model, without fluid dynamics, bathymetry or forecast data. The section exposes the surface mesh. Spray and foam do not simulate collisions.
+- The deep-water wavelength is gT²/(2π). Energy travels at group speed gT/(4π), half the crest speed. Travel times are distance divided by group speed.
+- Two swells of periods A and B produce an interval of AB/|A − B| between envelope maxima.
+- The depth solver uses Newton iteration on ω² = gk tanh(kh). The shoaling chart accumulates local phase and scales amplitude by the square root of the offshore to local group speed ratio, assuming conservation of energy flux along parallel rays. Linear theory stops being reliable near breaking.
+
+profile.js builds a cross-section from six connected cubic curves. A moving parameter controls the transition between an unbroken shoulder, a plunging lip and spent foam. The same curves drive the GPU mesh, spray emitters, camera and annotated section. The geometry is expressed in nominal wave heights. The 3D break has no fluid solver, surveyed seabed or prediction of a real break. ocean.js uses a procedural slope texture, animated surface displacement, directional scattering, sky reflections and an approximate shadow inside the tube. Spray and aerated water are visual effects. surf-audio.js synthesises surf locally only after sound is enabled.
+
+boards.js generates station-based hulls, rails, fins and stringers, then composites a studio shadow. travel.js overlays the illustrative storm and swell on the Blue Marble image. blue-marble.js contains the encoded JPEG, loaded only on opening Travel.
+
+## Build
+
+The repository includes the browser bundle. sh build.sh uses only the existing checkout's esbuild and Three.js. It never installs anything. For a fresh checkout with no dependencies, verify the working directory and the package name before installing.
+
+```sh
+test "$(node -p "require('./package.json').name")" = wave-lab && npm install --prefix "$PWD"
+node --test tests.mjs
+sh build.sh
+```
+
+Static hosting uses the committed bundle. Open index.html directly for a local check. No development server is needed.
+
+## References and credits
+
+- Robert H. Stewart, [Shoaling Waves and Coastal Processes](https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Physical_Oceanography_%28Stewart%29/17%3A_Coastal_Processes_and_Tides/17.1%3A_Shoaling_Waves_and_Coastal_Processes).
+- Stefan Jeschke, Hermann Birkholz and Heidrun Schumann, [A procedural model for interactive animation of breaking ocean waves](https://dspace.zcu.cz/items/4ca43331-3d76-49df-a43f-fe5f2a548b06). Background for the procedural approach.
+- [NASA Earth Observatory, Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), August 2004 with topography and bathymetry. [Source JPEG](https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x5400x2700.jpg?w=3072&h=1536&fit=clip). The storm, clouds and rings are generated here.
+- Inspired by [Cloud Lab](https://github.com/lovisdotio/cloud-lab). The ocean renderer and lesson content are independent.
+- Foam wordmark, favicon and design conventions from Foam. Three.js and Inter Tight licences are included.

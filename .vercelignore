@@ -1,0 +1,5 @@
+node_modules
+light*.jpg
+wave*.jpg
+tests.mjs
+build.sh

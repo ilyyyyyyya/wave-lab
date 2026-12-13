@@ -1,8 +1,14 @@
+import { routeLabels } from "./travel.js";
 import { ocean } from "./ocean.js";
-const $ = (s) => document.querySelector(s),
-  id = (s) => $("#" + s);
-const paths = {
-  wave: "M1 17 Q6 18 10 10 T23 7 Q14 6 16 12 Q18 17 23 13 M1 20 Q10 20 13 10 M10 20 Q13 18 14 15 Q17 21 23 17",
+import { getView, section } from "./view.js";
+import { drawFigure, setIntervalSeconds, travelSeconds } from "./figures.js";
+import { createBoards } from "./boards.js";
+import { createSurfAudio } from "./surf-audio.js";
+import { chapters, boards, breaks, lights } from "./guide.js";
+import { clamp, mix, envelope, duration, TAU } from "./profile.js";
+const $ = (q) => document.querySelector(q),
+  id = (s) => document.getElementById(s);
+const icons = {
   play: "M6 3L21 12 6 21Z",
   pause: "M8 5V19 M16 5V19",
   reset: "M4 11a8 8 0 1 1 2 7 M4 5v6h6",
@@ -10,345 +16,775 @@ const paths = {
   full: "M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15",
   orbit: "M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M3 18C-4 11 20 0 21 6S4 22 3 18Z",
   sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2 M12 21v2 M1 12h2 M21 12h2 M4 4l2 2 M18 18l2 2 M20 4l-2 2 M6 18l-2 2",
-  ride: "M2 11L22 2 14 22 11 14Z M11 14L22 2",
-  motion: "M2 8h13a3 3 0 1 0-3-3 M4 12h15a2 2 0 1 1-2 2 M2 16h8a3 3 0 1 1-3 3",
-  inspect: "M12 2L22 7 12 12 2 7Z M2 12L12 17 22 12 M2 17L12 22 22 17",
-  adjust:
+  ride: "M3 17Q10 4 19 7C9 8 11 22 21 17M3 21H16",
+  slice: "M12 2L22 7 12 12 2 7Z M2 12L12 17 22 12 M2 17L12 22 22 17",
+  sliders:
     "M2 7h4m4 0h12M2 17h12m4 0h4 M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0 M18 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0",
   close: "M5 5L19 19M19 5L5 19",
+  mute: "M3 9h4l5-4v14l-5-4H3Z M16 9L22 15M16 15L22 9",
+  audio: "M3 9h4l5-4v14l-5-4H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19",
+  info: "M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M12 11v6 M12 7v.5",
+  film: "M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M10 8l6 4-6 4Z",
 };
-const icon = (k) =>
-  '<svg viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>';
-document.querySelectorAll("[data-i]").forEach((b) => {
-  b.innerHTML = icon(b.dataset.i) + b.innerHTML;
-  if (b.title) b.setAttribute("aria-label", b.title);
-});
-const canvas = $("canvas"),
-  render = ocean(canvas),
-  panel = id("panel");
-const waves = [
-  ["Reef", 3, 1, 0.85, 1],
-  ["Point", 2, 0.63, 0.5, 0.55],
-  ["Slab", 4, 1.13, 1.22, 1.3],
-  ["Swell", 1.65, 0.06, 1.7, 0.15],
-];
-const lights = [
-  ["Lagoon", "002838", "12dcca", "e1f5f8", "397eb6", "fffdf2", -0.32, 0.32],
-  ["Sunset", "102338", "32a798", "ffb485", "625d91", "ffe0ab", -0.34, 0.115],
-  ["Squall", "081922", "598d87", "a5bbc3", "24374c", "d1dde2", 1, 0.48],
-  ["Moonlight", "020b1a", "157999", "44628c", "030918", "c3eaff", -0.56, 0.29],
-];
-let s = {},
-  wi,
-  li,
-  mode,
-  open = "",
-  paused = false,
-  film = false,
-  drag,
-  clock = 0;
-function wave(i) {
-  wi = i;
-  let [name, h, curl, chop, wind] = waves[i];
-  Object.assign(s, { h, curl, chop, wind });
-  $("#waves b").textContent = name;
-  $("#waves img").src = "wave" + i + ".jpg";
+const svg = (d, box = "0 0 24 24") =>
+  '<svg aria-hidden="true" viewBox="' + box + '"><path d="' + d + '"/></svg>';
+function glyph(button, name, title) {
+  button.innerHTML = svg(icons[name]);
+  button.title = title;
+  button.setAttribute("aria-label", title);
 }
-function light(i) {
-  li = i;
-  let [name, ...values] = lights[i];
-  ["deep", "crest", "horizon", "zenith", "beam", "az", "el"].forEach(
+document.querySelectorAll("[data-icon]").forEach((b) => {
+  if (b.title) glyph(b, b.dataset.icon, b.title);
+  else b.insertAdjacentHTML("afterbegin", svg(icons[b.dataset.icon]));
+});
+const dark = matchMedia("(prefers-color-scheme: dark)"),
+  reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const stage = id("stage"),
+  sea = id("sea"),
+  board = id("board"),
+  slice = id("sectionOverlay"),
+  progress = id("progress"),
+  controls = id("experiment"),
+  pop = id("popover");
+const audio = createSurfAudio();
+let boardPose,
+  render,
+  studio,
+  chapter,
+  mode,
+  opened = "",
+  playing = !reduce.matches,
+  sound = false,
+  clean = false,
+  film = null,
+  preFilm,
+  dirty = true,
+  shot,
+  last;
+const s = {
+  ...breaks[2],
+  period: 14,
+  distance: 3000,
+  fetchWind: 32,
+  spread: 2,
+  depth: 6,
+  phase: 0.418,
+  clock: 0,
+  wind: 1.08,
+  cloud: 0.3,
+  exposure: 1,
+  cut: -0.35,
+  angle: 2.48,
+  tiltBoard: -0.2,
+  model: 2,
+  light: 0,
+  index: 1,
+  kind: 0,
+  speed: 0.65,
+};
+function palette(i) {
+  s.light = i;
+  let [name, ...v] = lights[i];
+  ["deep", "crest", "skyLow", "skyHigh", "beam", "az", "el", "cloud"].forEach(
     (k, j) =>
       (s[k] =
-        j < 5
-          ? values[j].match(/../g).map((x) => parseInt(x, 16) / 255)
-          : values[j]),
+        j < 5 ? v[j].match(/../g).map((x) => parseInt(x, 16) / 255) : v[j]),
   );
-  $("#lights b").textContent = name;
-  $("#lights img").src = "light" + i + ".jpg";
+  dirty = true;
 }
-function home() {
+function pause(value) {
+  playing = !value;
+  glyph(id("pause"), playing ? "pause" : "play", playing ? "Pause" : "Play");
+  dirty = true;
+}
+function select(el, on) {
+  el.classList.toggle("on", on);
+  el.setAttribute("aria-pressed", String(on));
+}
+function fill(el) {
+  el.style.setProperty(
+    "--at",
+    (100 * (el.value - el.min)) / (el.max - el.min) + "%",
+  );
+}
+function range(node, name, key, min, max, step, unit) {
+  const label = document.createElement("label");
+  label.className = "range";
+  const k = key === "second" ? "spread" : key;
+  label.innerHTML =
+    '<span class="line">' +
+    name +
+    '<output></output></span><input type="range" aria-label="' +
+    name +
+    '">';
+  const el = label.querySelector("input"),
+    out = label.querySelector("output");
+  Object.assign(el, { min, max, step, value: s[k] });
+  const sync = () => {
+    let n = Number(el.value) + (key === "second" ? s.period : 0);
+    if (key === "az" || key === "el") n = Math.round((n * 180) / Math.PI);
+    out.value = n.toLocaleString("en-GB", { maximumFractionDigits: 2 }) + unit;
+    el.setAttribute("aria-valuetext", out.value);
+    fill(el);
+  };
+  el.oninput = () => {
+    s[k] = Number(el.value);
+    sync();
+    if (key === "period")
+      controls.querySelectorAll("input").forEach((e) => e.sync());
+    if (key === "cut") setCut();
+    dirty = true;
+  };
+  el.sync = sync;
+  sync();
+  node.append(label);
+  return el;
+}
+function choice(node, items, index, fn) {
+  const row = document.createElement("div");
+  row.className = "choices";
+  items.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.innerHTML = (v.icon ? svg(v.icon, "0 0 64 28") : "") + (v.name || v);
+    select(b, i === index);
+    b.onclick = () => {
+      for (let x of row.children) select(x, x === b);
+      fn(i);
+      dirty = true;
+    };
+    row.append(b);
+  });
+  node.append(row);
+}
+function origin() {
+  let setup = [
+    [1.105, 0.035, 2.98],
+    [0.68, 0.105, 2.44],
+    [1.02, 0.17, 3.36],
+    [0.18, 0.8, 6.45],
+    [0.53, 0.33, 6.5],
+    [0.67, 0.28, 5.2],
+  ][s.kind] || [0, 0, 1];
   Object.assign(s, {
-    yaw: 0.88,
-    pitch: 0.145,
-    d: 7.7,
-    viewMode: 0,
-    cut: -1,
+    yaw: setup[0],
+    pitch: setup[1],
+    dist: setup[2],
     pan: 0,
     tilt: 0,
+    rideFov: 67,
+    angle: 2.48,
+    tiltBoard: -0.2,
+    latitude: 0,
+    longitude: 0,
+    zoom: 1,
   });
+  dirty = true;
 }
-function reset() {
-  home();
-  wave(0);
-  light(0);
-  s.t = 0;
-  s.speed = 0.55;
-  pause(false);
-  tool("orbit");
-  show("");
+function hidePop() {
+  opened = "";
+  pop.hidden = true;
+  id("sun").setAttribute("aria-expanded", "false");
+  id("adjust").setAttribute("aria-expanded", "false");
 }
-function pause(v) {
-  paused = v;
-  let b = id("pause");
-  b.innerHTML = icon(v ? "play" : "pause");
-  b.title = v ? "Play" : "Pause";
-  b.setAttribute("aria-label", b.title);
-}
-function tool(k) {
-  mode = k;
-  document
-    .querySelectorAll("nav button")
-    .forEach((b) => b.classList.toggle("on", b.id === k));
-  if (k === "ride") {
-    s.pan = s.tilt = 0;
-    show("");
-  }
-  $(".hint").textContent =
-    k === "ride"
-      ? "Drag to look around"
-      : k === "sun"
-        ? "Drag to move the sun"
-        : innerWidth < 780
-          ? "Drag to orbit · Pinch to zoom"
-          : "Drag to orbit · Scroll to zoom";
-  hint();
-}
-let timer;
-function hint() {
-  clearTimeout(timer);
-  $(".hint").hidden = !!open;
-  timer = setTimeout(() => ($(".hint").hidden = true), 3600);
-}
-function show(k) {
-  if (open === "inspect" && k !== "inspect") home();
-  open = k;
-  panel.innerHTML = "";
-  hint();
-  document
-    .querySelectorAll(".bar button")
-    .forEach((b) => b.classList.toggle("on", b.id === k));
-  function range(name, key, min, max, unit = "") {
-    let label = document.createElement("label");
-    label.innerHTML =
-      name +
-      '<input type="range" step=".01" min="' +
-      min +
-      '" max="' +
-      max +
-      '" value="' +
-      s[key] +
-      '"><output></output>';
-    let input = label.children[0];
-    input.oninput = () => {
-      s[key] = +input.value;
-      label.lastChild.value = s[key].toFixed(2) + unit;
-    };
-    input.oninput();
-    panel.append(label);
-  }
-  if (k === "waves" || k === "lights") {
-    let w = k === "waves";
-    panel.classList.add("tiles");
-    (w ? waves : lights).forEach(([name], i) => {
-      let b = document.createElement("button");
-      b.innerHTML =
-        '<img alt="" src="' + (w ? "wave" : "light") + i + '.jpg">' + name;
-      b.classList.toggle("on", i === (w ? wi : li));
-      b.onclick = () => {
-        (w ? wave : light)(i);
-        show("");
-      };
-      panel.append(b);
-    });
-  } else panel.classList.remove("tiles");
-  if (k === "adjust") {
-    range("Height", "h", 1, 5, " m");
-    range("Curl", "curl", 0, 1.15);
-    range("Texture", "chop", 0.1, 2);
-  }
-  if (k === "motion") {
-    range("Speed", "speed", 0, 2, "×");
-    range("Spray", "wind", 0, 2);
-    range("Phase", "t", 0, Math.max(50, Math.ceil(s.t + 5)), " s");
-    panel.lastChild
-      .querySelector("input")
-      .addEventListener("input", () => pause(true));
-  }
-  if (k === "inspect") {
-    tool("orbit");
-    s.yaw = 1.47;
-    s.pitch = 0.12;
-    s.viewMode = 1;
-    s.d = 8;
-    panel.innerHTML =
-      '<div class="row"><button class="on">Section</button><button>Normals</button></div>';
-    panel.querySelectorAll("button").forEach(
-      (b, i) =>
-        (b.onclick = () => {
-          s.viewMode = i + 1;
-          panel.querySelector(".on").classList.remove("on");
-          b.classList.add("on");
-        }),
-    );
-    range("Slice", "cut", -6, 5, " m");
-  }
-  if (k === "brand")
-    panel.innerHTML =
-      "Wave Lab &nbsp; / &nbsp; Procedural ocean in WebGL 2<br><br>O &nbsp; Orbit &nbsp; · &nbsp; S &nbsp; Sun &nbsp; · &nbsp; R &nbsp; Ride<br><br>Space &nbsp; Pause &nbsp; · &nbsp; H &nbsp; Hide &nbsp; · &nbsp; Esc &nbsp; Return";
-}
-function hide(v) {
-  $("main").hidden = v;
-  id("exit").hidden = !v;
-  if (!v) film = false;
-}
-for (let k of ["orbit", "ride", "sun"]) id(k).onclick = () => tool(k);
-for (let k of ["waves", "lights", "adjust", "motion", "inspect", "brand"])
-  id(k).onclick = () => show(open === k ? "" : k);
-id("pause").onclick = () => pause(!paused);
-id("reset").onclick = reset;
-id("full").onclick = () => hide(true);
-id("exit").onclick = () => hide(false);
-id("film").onclick = () => {
-  show("");
-  clock = 0;
-  film = true;
-  pause(false);
-  hide(true);
-};
-id("photo").onclick = () => {
-  let a = document.createElement("a");
-  a.href = canvas.toDataURL();
-  a.download = "wave-lab.png";
-  a.click();
-};
-onkeydown = (e) => {
-  if (e.key === "Escape") {
-    hide(false);
-    show("");
-    tool("orbit");
-  } else if (e.key === "h") hide(!$("main").hidden);
-  else if (e.code === "Space") {
-    e.preventDefault();
-    pause(!paused);
-  } else if ("osr".includes(e.key))
-    tool({ o: "orbit", s: "sun", r: "ride" }[e.key]);
-};
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const fingers = new Map();
-function pinch() {
-  let [a, b] = fingers.values();
-  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-}
-canvas.onpointerdown = (e) => {
-  if (film) hide(false);
-  canvas.setPointerCapture(e.pointerId);
-  fingers.set(e.pointerId, e);
-  if (open !== "inspect") show("");
-};
-canvas.onpointerup = canvas.onpointercancel = (e) =>
-  fingers.delete(e.pointerId);
-canvas.onpointermove = (e) => {
-  let a = fingers.get(e.pointerId);
-  if (!a) return;
-  let prev = fingers.size === 2 ? pinch() : 0;
-  fingers.set(e.pointerId, e);
-  if (prev) {
-    s.d = clamp((s.d * prev) / pinch(), 2, 32);
+function options(which) {
+  if (which === opened) {
+    hidePop();
     return;
   }
-  let x = (e.clientX - a.clientX) * 0.006,
-    y = (e.clientY - a.clientY) * 0.006;
-  if (mode === "sun" || e.buttons === 2) {
-    s.az -= x;
-    s.el = clamp(s.el - y, 0.015, 1.55);
-  } else if (mode === "ride") {
-    s.pan -= x;
-    s.tilt = clamp(s.tilt + y, -1.3, 1.3);
+  hidePop();
+  opened = which;
+  pop.replaceChildren();
+  pop.className = which === "adjust" ? "settings" : "";
+  if (which === "sun") {
+    choice(
+      pop,
+      lights.map((l) => l[0]),
+      s.light,
+      (i) => {
+        palette(i);
+        hidePop();
+        options(which);
+      },
+    );
+    range(pop, "Sun direction", "az", -3.14, 3.14, 0.01, "°");
+    range(pop, "Elevation", "el", 0.02, 1.5, 0.01, "°");
   } else {
-    s.yaw -= x;
-    s.pitch = clamp(s.pitch + y, -0.11, 1.52);
+    range(pop, "Height scale", "h", 1.3, 5, 0.1, " m");
+    range(pop, "Curl", "curl", 0.1, 1.16, 0.01, "");
+    range(pop, "Surface texture", "chop", 0.1, 2, 0.05, "");
+    range(pop, "Spray", "wind", 0, 2, 0.05, "");
+  }
+  id(which).setAttribute("aria-expanded", "true");
+  pop.hidden = false;
+}
+const isBreak = () => s.kind === 0,
+  isBoard = () => s.kind === 6;
+function setCut() {
+  s.cut = clamp(s.cut, -2, 1.4);
+  id("cut").value = s.cut;
+  fill(id("cut"));
+}
+function changeView(next) {
+  hidePop();
+  mode = next;
+  s.section = Number(mode === "slice");
+  slice.hidden = !s.section && s.kind !== 3;
+  id("cutBox").hidden = !s.section;
+  for (const btn of id("views").children) select(btn, btn.id === mode);
+  dirty = true;
+}
+function views() {
+  let n = id("views");
+  n.replaceChildren();
+  n.hidden = !isBoard() && !isBreak();
+  if (n.hidden) return;
+  for (let name of isBoard()
+    ? ["Deck", "Rail", "Fins"]
+    : ["Orbit", "Ride", "Slice"]) {
+    const b = document.createElement("button");
+    b.id = name.toLowerCase();
+    b.innerHTML = (isBreak() ? svg(icons[b.id]) : "") + name;
+    b.onclick = () => {
+      if (isBoard()) {
+        const target = { Deck: 0, Rail: -Math.PI / 2, Fins: Math.PI }[name];
+        s.angle += Math.atan2(
+          Math.sin(target - s.angle),
+          Math.cos(target - s.angle),
+        );
+        s.tiltBoard = 0;
+      } else if (name === "Ride" && mode !== "ride") {
+        s.pan = 0;
+        s.tilt = 0;
+      }
+      changeView(b.id);
+    };
+    n.append(b);
+  }
+}
+function selectExample(i) {
+  const obj = isBoard() ? boards[i] : breaks[i];
+  if (isBoard()) s.index = i;
+  else {
+    s.model = i;
+    for (let key of ["h", "width", "curl", "wind", "chop", "peel"])
+      s[key] = obj[key];
+  }
+  id("detail").textContent = obj.detail;
+  id("selection").textContent = isBoard()
+    ? obj.length + " " + obj.name.toLowerCase()
+    : "";
+  if (opened === "adjust") hidePop();
+  dirty = true;
+}
+function lesson() {
+  const { title, lead, detail, controls: spec } = chapter;
+  $("h1").textContent = title;
+  id("lead").textContent = lead;
+  id("detail").textContent = detail || "";
+  id("diagram").hidden = !spec;
+  id("diagram").classList.toggle("scrub", [2, 3, 4].includes(s.kind));
+  id("diagram").setAttribute("aria-label", title + " " + lead);
+  id("lesson").classList.toggle("science", !!spec);
+  controls.replaceChildren();
+  if (spec) {
+    for (const args of spec) range(controls, ...args);
+  } else {
+    controls.innerHTML =
+      '<div class="line"><span>' +
+      (isBoard() ? "Board shape" : "Break type") +
+      '</span><output id="selection"></output></div>';
+    const index = isBoard() ? s.index : s.model;
+    choice(controls, isBoard() ? boards : breaks, index, selectExample);
+    selectExample(index);
+  }
+}
+function go() {
+  if (clean) focus(false);
+  const key = location.hash.slice(1);
+  chapter = chapters.find((c) => c.name.toLowerCase() === key) || chapters[5];
+  for (let a of $("nav").children)
+    if (a.textContent === chapter.name) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  document.title = chapter.name + " · How waves work · Foam";
+  s.kind =
+    chapter.key === "breaks"
+      ? 0
+      : chapter.key === "boards"
+        ? 6
+        : chapters.indexOf(chapter) + 1;
+  s.clock = s.kind === 3 ? 4 : 0;
+  origin();
+  shot = null;
+  stage.classList.toggle("board", isBoard() && !!webgl);
+  sea.hidden = isBoard();
+  board.hidden = !isBoard();
+  id("top").hidden = !isBreak() || !webgl;
+  id("sound").hidden = isBoard() || s.kind === 3;
+  id("playback").hidden = isBoard();
+  id("sun").hidden = isBoard() || s.kind === 3;
+  progress.hidden = !isBreak() && s.kind !== 4 && s.kind !== 3 && s.kind !== 2;
+  views();
+  changeView(isBoard() ? "custom" : "orbit");
+  lesson();
+  if (!reduce.matches)
+    id("lesson").animate(
+      [
+        { opacity: 0.45, transform: "translateY(4px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 220, easing: "ease-out" },
+    );
+  window.scrollTo(0, 0);
+}
+$("nav").innerHTML = chapters
+  .map((c) => '<a href="#' + c.name.toLowerCase() + '">' + c.name + "</a>")
+  .join("");
+const cutBox = document.createElement("label");
+cutBox.id = "cutBox";
+cutBox.innerHTML =
+  'Slice<input id="cut" type="range" min="-2" max="1.4" step=".01" aria-label="Position along the wave">';
+stage.append(cutBox);
+id("cut").oninput = (e) => {
+  s.cut = +e.target.value;
+  setCut();
+  dirty = true;
+};
+function reset() {
+  origin();
+  if (isBreak()) {
+    s.phase = 0.418;
+    selectExample(s.model);
+    s.cut = -0.35;
+    setCut();
+  }
+  s.clock = s.kind === 3 ? 4 : 0;
+  palette(0);
+  changeView(isBoard() ? "custom" : "orbit");
+}
+function reveal() {
+  document.body.classList.remove("idle");
+  clearTimeout(reveal.timer);
+  if (clean)
+    reveal.timer = setTimeout(() => document.body.classList.add("idle"), 1700);
+}
+function focus(on) {
+  hidePop();
+  clean = on;
+  document.body.classList.toggle("clean", on);
+  id("exit").hidden = !on;
+  if (!on && film !== null) {
+    film = null;
+    sea.style.filter = "";
+    Object.assign(s, preFilm.s);
+    pause(!preFilm.playing);
+    slice.hidden = !s.section && s.kind !== 3;
+    shot = null;
+  }
+  reveal();
+  dirty = true;
+}
+function playFilm() {
+  preFilm = { s: { ...s }, playing };
+  film = 0;
+  s.section = 0;
+  slice.hidden = true;
+  s.phase = 0.27;
+  s.pan = s.tilt = 0;
+  pause(false);
+  focus(true);
+}
+function speedLabel() {
+  id("speed").textContent =
+    (s.speed === 0.65
+      ? "1"
+      : s.speed === 0.1625
+        ? "¼"
+        : s.speed === 0.325
+          ? "½"
+          : "2") + "×";
+}
+id("speed").onclick = () => {
+  const list = [0.1625, 0.325, 0.65, 1.3];
+  s.speed = list[(list.indexOf(s.speed) + 1) % list.length];
+  speedLabel();
+  dirty = true;
+};
+id("info").onclick = () => {
+  hidePop();
+  id("about").showModal();
+};
+id("about").onclose = () => {
+  dirty = true;
+  last = performance.now();
+};
+id("about").onclick = (e) => {
+  const r = id("about").getBoundingClientRect();
+  if (
+    e.clientX < r.left ||
+    e.clientX > r.right ||
+    e.clientY < r.top ||
+    e.clientY > r.bottom
+  )
+    id("about").close();
+};
+id("sound").onclick = async () => {
+  const wanted = !sound;
+  try {
+    await audio.enable(wanted);
+    sound = wanted;
+    glyph(
+      id("sound"),
+      sound ? "audio" : "mute",
+      sound ? "Mute sound" : "Turn sound on",
+    );
+  } catch {
+    glyph(id("sound"), "mute", "Sound unavailable");
+  }
+  dirty = true;
+};
+id("pause").onclick = () => pause(playing);
+id("film").onclick = playFilm;
+id("reset").onclick = reset;
+id("full").onclick = () => focus(true);
+id("exit").onclick = () => focus(false);
+id("sun").onclick = () => options("sun");
+id("adjust").onclick = () => options("adjust");
+progress.oninput = () => {
+  pause(true);
+  if (isBreak()) s.phase = +progress.value;
+  else
+    s.clock =
+      +progress.value *
+      (s.kind === 3
+        ? travelSeconds - 0.001
+        : s.kind === 2
+          ? s.period - 0.001
+          : beat() - 0.001);
+  fill(progress);
+};
+function beat() {
+  return setIntervalSeconds(s.period, s.spread);
+}
+// Scrub directly on a time chart, with the same clock as the scene.
+const chart = id("diagram");
+function seekFigure(e) {
+  if (![2, 3, 4].includes(s.kind)) return;
+  const r = chart.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  pause(true);
+  if (s.kind === 4)
+    s.clock = clamp((x - 44) / (r.width - 48)) * (beat() - 0.001);
+  if (s.kind === 3) s.clock = clamp((x - 6) / (r.width - 12)) * 8.4;
+  if (s.kind === 2) s.clock = clamp(x / r.width) * s.period;
+}
+chart.onpointerdown = (e) => {
+  if (![2, 3, 4].includes(s.kind)) return;
+  chart.setPointerCapture(e.pointerId);
+  seekFigure(e);
+};
+chart.onpointermove = (e) => {
+  if (chart.hasPointerCapture(e.pointerId)) seekFigure(e);
+};
+const pointers = new Map();
+function pinch() {
+  const [a, b] = pointers.values();
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+function zoom(factor) {
+  if (s.kind === 3) s.zoom = clamp(s.zoom / factor, 0.65, 1.06);
+  else if (mode === "ride") s.rideFov = clamp(s.rideFov * factor, 45, 86);
+  else if (mode === "orbit")
+    s.dist = clamp(s.dist * factor, isBreak() ? 1.6 : 1.85, 12);
+  dirty = true;
+}
+function move(dx, dy, sun) {
+  if (isBoard()) {
+    const portrait = board.clientWidth < board.clientHeight;
+    s.angle += (portrait ? dx : dy) * 0.014;
+    s.tiltBoard = clamp(s.tiltBoard + (portrait ? dy : dx) * 0.007, -0.7, 0.7);
+    if (mode !== "custom") changeView("custom");
+  } else if (s.kind === 3) {
+    s.longitude = clamp(s.longitude - dx * 0.002, -0.16, 0.16);
+    s.latitude = clamp(s.latitude + dy * 0.001, -0.04, 0.04);
+  } else if (sun) {
+    s.az -= dx * 0.006;
+    s.el = clamp(s.el - dy * 0.006, 0.02, 1.5);
+  } else if (mode === "ride") {
+    s.pan += dx * 0.005;
+    s.tilt = clamp(s.tilt + dy * 0.005, -1.22, 1.22);
+  } else if (mode === "slice") {
+    s.cut -= dx * 0.008;
+    setCut();
+  } else {
+    s.yaw -= dx * 0.005;
+    s.pitch = clamp(s.pitch + dy * 0.005, isBreak() ? -0.046 : 0.09, 1.52);
+  }
+  dirty = true;
+}
+document.addEventListener("pointerdown", (e) => {
+  if (opened && !pop.contains(e.target) && !id(opened).contains(e.target))
+    hidePop();
+});
+for (const el of [board, sea]) {
+  el.onpointerdown = (e) => {
+    if (film !== null) {
+      focus(false);
+      return;
+    }
+    el.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, e);
+  };
+  el.onlostpointercapture =
+    el.onpointerup =
+    el.onpointercancel =
+      (e) => pointers.delete(e.pointerId);
+  el.onpointermove = (e) => {
+    if (clean) reveal();
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const before = pointers.size === 2 ? pinch() : 0;
+    pointers.set(e.pointerId, e);
+    if (before) zoom(before / Math.max(1, pinch()));
+    else
+      move(e.clientX - prev.clientX, e.clientY - prev.clientY, e.buttons === 2);
+  };
+  el.oncontextmenu = (e) => e.preventDefault();
+  el.onwheel = (e) => {
+    if (
+      isBoard() ||
+      mode === "slice" ||
+      (innerHeight < stage.offsetHeight + 250 && !clean)
+    )
+      return;
+    e.preventDefault();
+    zoom(Math.exp(e.deltaY * 0.001));
+  };
+}
+window.onkeydown = (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || id("about").open) return;
+  if (e.key === "Escape") {
+    if (clean) focus(false);
+    else if (opened) hidePop();
+    else if (isBreak()) changeView("orbit");
+  } else if (e.key === "h") focus(!clean);
+  else if (
+    e.code === "Space" &&
+    !e.target.closest("button,a,input") &&
+    !isBoard()
+  ) {
+    e.preventDefault();
+    pause(playing);
+  } else if (isBreak() && !clean && ["o", "r", "s"].includes(e.key))
+    changeView({ o: "orbit", r: "ride", s: "slice" }[e.key]);
+  else if (e.key.startsWith("Arrow") && e.target.matches("canvas")) {
+    e.preventDefault();
+    move(
+      e.key === "ArrowLeft" ? -20 : e.key === "ArrowRight" ? 20 : 0,
+      e.key === "ArrowUp" ? -20 : e.key === "ArrowDown" ? 20 : 0,
+      false,
+    );
   }
 };
-canvas.oncontextmenu = (e) => e.preventDefault();
-canvas.onwheel = (e) => (s.d = clamp(s.d * Math.exp(e.deltaY * 0.001), 2, 32));
-function draw(w, height) {
-  let { az, el, yaw, pitch, d, h, pan, tilt, t } = s;
-  let target = [0, h * 0.49, 1.36];
-  d *= Math.max(1, Math.min(1.53, (0.93 * height) / w));
-  let ride = mode === "ride";
-  if (film) {
-    let c = clock % 24;
-    ride = c > 15;
-    if (!ride) {
-      yaw = 0.35 + c * 0.073;
-      pitch = 0.54 - 0.035 * c;
-      d = 13 - c * 0.63;
-    } else {
-      pan = 0.22 * Math.sin(c);
-      tilt = 0.07 * Math.sin(c * 2);
+function draw(w, h, instant = false) {
+  if (isBoard()) {
+    studio ??= createBoards(board);
+    if (instant || reduce.matches || mode === "custom" || !boardPose)
+      boardPose = [s.angle, s.tiltBoard];
+    else {
+      const ease = 1 - Math.exp(-delta * 14);
+      boardPose = [
+        mix(boardPose[0], s.angle, ease),
+        mix(boardPose[1], s.tiltBoard, ease),
+      ];
+      if (
+        Math.abs(boardPose[0] - s.angle) +
+          Math.abs(boardPose[1] - s.tiltBoard) >
+        0.001
+      )
+        dirty = true;
     }
+    studio.draw({
+      index: s.index,
+      angle: boardPose[0],
+      tilt: boardPose[1],
+      w,
+      h,
+      dark: dark.matches,
+    });
+    return;
   }
-  let pos = target.map(
-    (x, i) =>
-      x +
-      d *
-        [
-          Math.sin(yaw) * Math.cos(pitch),
-          Math.sin(pitch),
-          Math.cos(yaw) * Math.cos(pitch),
-        ][i],
-  );
-  if (ride) {
-    pos = [
-      -4.1 + 1.6 * Math.sin(t * 0.75),
-      h * 0.36 + 0.07 * Math.sin(t * 2),
-      1.42 + 0.12 * Math.cos(t),
-    ];
-    target = [
-      pos[0] + Math.cos(pan),
-      pos[1] + Math.tan(tilt),
-      pos[2] + Math.sin(pan),
-    ];
+  render ??= ocean(sea, () => (dirty = true));
+  const aspect = w / h,
+    goal = getView(s, mode, aspect, film);
+  if (
+    !shot ||
+    instant ||
+    reduce.matches ||
+    s.section ||
+    film !== null ||
+    !playing
+  )
+    shot = goal;
+  else {
+    const u = Math.min(1, 16 * delta);
+    for (let key of ["pos", "target"])
+      shot[key] = shot[key].map((v, i) => mix(v, goal[key][i], u));
+    for (let key of ["roll", "fov"])
+      shot[key] = mix(shot[key] || 0, goal[key] || 0, u);
   }
-  s.lightDir = [
-    Math.sin(az) * Math.cos(el),
-    Math.sin(el),
-    -Math.cos(az) * Math.cos(el),
-  ];
-  render(s, pos, target, w, height);
+  const state = {
+    ...s,
+    sun: [
+      Math.sin(s.az) * Math.cos(s.el),
+      Math.sin(s.el),
+      -Math.cos(s.az) * Math.cos(s.el),
+    ],
+  };
+  if (s.kind) state.chop = s.kind === 1 ? 0.025 + s.fetchWind / 32 : 0.73;
+  const points = render(state, shot, w, h);
+  if (webgl && (s.section || s.kind === 3)) {
+    if (slice.width !== w || slice.height !== h) {
+      slice.width = w;
+      slice.height = h;
+    }
+    const ratio = w / sea.clientWidth;
+    const ctx = slice.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (s.kind === 3) routeLabels(ctx, w / ratio, h / ratio, points, s);
+    else section(ctx, s, w / ratio, h / ratio, shot);
+  }
 }
-reset();
-let last = performance.now();
+id("photo").onclick = () => {
+  const factor = clamp(
+    2560 / Math.max(stage.clientWidth, stage.clientHeight),
+    1,
+    4,
+  );
+  const w = Math.round(stage.clientWidth * factor),
+    h = Math.round(stage.clientHeight * factor);
+  draw(w, h, true);
+  let image = isBoard() ? board : sea;
+  if (s.section || s.kind === 3) {
+    image = document.createElement("canvas");
+    image.width = w;
+    image.height = h;
+    const ctx = image.getContext("2d");
+    ctx.drawImage(sea, 0, 0);
+    ctx.drawImage(slice, 0, 0);
+  }
+  image.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "foam-" + chapter.name.toLowerCase() + ".png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  dirty = true;
+};
+let delta = 0,
+  slow = 0,
+  fast = 0,
+  quality = 1;
+function pixelBudget(raw) {
+  if (!playing || isBoard() || document.hidden) return;
+  slow = raw > 0.038 ? slow + 1 : 0;
+  fast = raw < 0.021 ? fast + 1 : 0;
+  if (slow > 24) {
+    quality = Math.max(0.47, quality - 0.18);
+    slow = 0;
+  }
+  if (fast > 150) {
+    quality = Math.min(1, quality + 0.14);
+    fast = 0;
+  }
+}
 function tick(now) {
-  let dt = Math.min(0.09, (now - last) / 1000);
+  const raw = (now - (last ?? now)) / 1000;
   last = now;
-  if (!paused) {
-    s.t += dt * s.speed;
-    clock += dt;
-    if (open === "motion") {
-      let l = panel.lastChild;
-      l.children[0].value = s.t;
-      l.lastChild.value = s.t.toFixed(2) + " s";
+  delta = clamp(raw, 0.001, 0.12);
+  const run = playing && !isBoard() && !id("about").open && !document.hidden;
+  if (run) {
+    const elapsed = delta * (s.speed / 0.65);
+    if (isBreak()) s.phase = (s.phase + (delta * s.speed) / duration) % 1;
+    s.clock += elapsed;
+    if (film !== null) {
+      film += delta;
+      s.phase = 0.27 + 0.018 * film;
+      if (!reduce.matches)
+        sea.style.filter =
+          "brightness(" +
+          clamp(
+            Math.min(film, Math.abs(film - 9), Math.abs(film - 16), 24 - film) /
+              0.24,
+          ) +
+          ")";
+      if (film >= 24) focus(false);
     }
   }
-  let scale = Math.min(
-    devicePixelRatio,
-    Math.sqrt(2100000 / (innerWidth * innerHeight)),
-  );
-  canvas.style.width = "100%";
-  canvas.style.height = "100%";
-  draw(Math.floor(innerWidth * scale), Math.floor(innerHeight * scale));
+  if (sound)
+    audio.update({
+      phase: s.phase,
+      playing: run && s.kind !== 3,
+      impact: isBreak() ? envelope(s).impact : 0,
+      wind: s.kind === 1 ? s.fetchWind / 30 : s.wind,
+      ride: Number(mode === "ride" || film >= 16),
+      speed: s.speed,
+    });
+  if (dirty || run) {
+    dirty = false;
+    if (!progress.hidden && film === null) {
+      progress.value = isBreak()
+        ? s.phase
+        : s.kind === 3
+          ? (s.clock % travelSeconds) / travelSeconds
+          : s.kind === 2
+            ? (s.clock % s.period) / s.period
+            : (s.clock % beat()) / beat();
+      fill(progress);
+    }
+    if (!id("diagram").hidden && !clean)
+      drawFigure(id("diagram"), {
+        ...s,
+        kind: chapter.key,
+        time: s.clock,
+        wind: s.fetchWind,
+        dark: dark.matches,
+      });
+    const w = stage.clientWidth,
+      h = stage.clientHeight;
+    if (run) pixelBudget(raw);
+    const ratio =
+      Math.min(
+        devicePixelRatio,
+        Math.sqrt((isBoard() ? 1500000 : 2020000) / (w * h)),
+      ) * (run ? Math.sqrt(quality) : 1);
+    draw(Math.round(w * ratio), Math.round(h * ratio));
+    id("loading").hidden = !!webgl;
+  }
   requestAnimationFrame(tick);
 }
-if (location.hash === "#thumbs")
-  window.thumbs = () =>
-    [wave, light].flatMap((fn) =>
-      waves.map((_, i) => {
-        reset();
-        fn(i);
-        draw(320, 192);
-        return canvas.toDataURL("image/jpeg", 0.91);
-      }),
-    );
-else requestAnimationFrame(tick);
+onhashchange = go;
+window.onresize = () => {
+  dirty = true;
+};
+dark.onchange = () => {
+  dirty = true;
+};
+document.fonts.ready.then(() => (dirty = true));
+const webgl = sea.getContext("webgl2", { antialias: true });
+palette(0);
+setCut();
+pause(!playing);
+go();
+if (webgl) {
+  requestAnimationFrame(tick);
+} else {
+  id("loading").textContent =
+    "The 3D scenes need WebGL 2. You can still explore the diagrams below.";
+  $("#top").hidden = true;
+  $("#bottom").hidden = true;
+  render = () => {};
+  studio = { draw: () => {} };
+  requestAnimationFrame(tick);
+}

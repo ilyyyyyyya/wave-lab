@@ -1,0 +1,15 @@
+{
+  "name": "wave-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "sh build.sh",
+    "test": "node --test tests.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

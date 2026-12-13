@@ -1,302 +1,158 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width, initial-scale=1,viewport-fit=cover"
-  /><title>Wave Lab</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #09202c;
-      font:
-        13px Arial,
-        sans-serif;
-      color: white;
-      user-select: none;
-    }
-    canvas {
-      position: fixed;
-      inset: 0;
-      touch-action: none;
-      cursor: grab;
-    }
-    canvas:active {
-      cursor: grabbing;
-    }
-    header,
-    nav,
-    footer,
-    .row,
-    button,
-    .bar {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    header {
-      position: fixed;
-      top: 22px;
-      left: 2.5%;
-      right: 2.5%;
-      justify-content: space-between;
-    }
-    header,
-    .hint {
-      text-shadow: 0 1px 7px #001a2e99;
-    }
-    button {
-      font: inherit;
-      font-weight: 500;
-      color: inherit;
-      border: none;
-      background: none;
-      cursor: pointer;
-      padding: 10px 13px;
-      border-radius: 24px;
-      justify-content: center;
-      gap: 7px;
-      white-space: nowrap;
-    }
-    button:hover {
-      background: #ffffff23;
-    }
-    button.on {
-      background: #f6fcff;
-      color: #102331;
-    }
-    svg {
-      width: 17px;
-      height: 17px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.65;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .glass {
-      background: #071723c9;
-      border: 1px solid #ffffff36;
-      box-shadow: 0 4px 18px #00101b28;
-      backdrop-filter: blur(20px);
-      border-radius: 32px;
-      padding: 4px;
-    }
-    nav,
-    footer,
-    .hint {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-    }
-    nav {
-      top: 22px;
-    }
-    footer {
-      bottom: max(24px, env(safe-area-inset-bottom));
-      flex-direction: column;
-      gap: 12px;
-    }
-    .bar {
-      border-radius: 20px;
-      padding: 6px;
-    }
-    .bar button {
-      border-radius: 14px;
-      height: 52px;
-    }
-    .pick {
-      text-align: left;
-      padding: 6px 10px;
-      gap: 10px;
-    }
-    .pick span {
-      min-width: 66px;
-    }
-    small {
-      display: block;
-      opacity: 0.68;
-      font-size: 11px;
-      margin-bottom: 3px;
-    }
-    img {
-      width: 54px;
-      height: 37px;
-      border-radius: 8px;
-      object-fit: cover;
-    }
-    i {
-      height: 26px;
-      border-left: 1px solid #fff3;
-      margin: 0 4px;
-    }
-    #brand {
-      font-size: 21px;
-      letter-spacing: -0.9px;
-      font-weight: bold;
-      text-shadow: inherit;
-      padding-left: 0;
-    }
-    #brand svg {
-      width: 35px;
-      height: 32px;
-    }
-    #panel {
-      border-radius: 18px;
-      padding: 15px;
-      max-width: 94vw;
-    }
-    #panel:empty,
-    [hidden] {
-      display: none !important;
-    }
-    label {
-      display: grid;
-      grid-template-columns: 80px 1fr 56px;
-      gap: 10px;
-      align-items: center;
-      padding: 7px 4px;
-      width: min(350px, 83vw);
-    }
-    input {
-      width: 100%;
-      accent-color: #fff;
-    }
-    output {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .tiles button {
-      flex-direction: column;
-      padding: 6px;
-      border-radius: 12px;
-      font-size: 12px;
-    }
-    .tiles img {
-      width: min(138px, 18vw);
-      height: auto;
-    }
-    .hint {
-      bottom: 110px;
-      font-size: 12px;
-      white-space: nowrap;
-      pointer-events: none;
-    }
-    .icons button {
-      padding: 10px;
-    }
-    #exit {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      opacity: 0.25;
-    }
-    #exit:hover {
-      opacity: 1;
-    }
-    @media (max-width: 780px) {
-      header {
-        top: 12px;
-        left: 12px;
-        right: 12px;
-      }
-      nav {
-        top: 70px;
-      }
-      footer {
-        bottom: max(12px, env(safe-area-inset-bottom));
-      }
-      .bar {
-        gap: 0;
-      }
-      .bar button {
-        flex-direction: column;
-        gap: 4px;
-        font-size: 11px;
-        padding: 5px 9px;
-      }
-      .pick img,
-      .bar i {
-        display: none;
-      }
-      .pick span {
-        min-width: 58px;
-        font-size: 12px;
-      }
-      .hint {
-        bottom: 94px;
-      }
-      #film {
-        padding: 6px;
-      }
-      #panel {
-        padding: 9px;
-      }
-      #brand {
-        font-size: 18px;
-      }
-      .icons button {
-        padding: 8px;
-      }
-    }
-    @media (max-height: 540px) {
-      nav {
-        top: 12px;
-      }
-      .hint {
-        display: none;
-      }
-      #panel {
-        max-height: 54vh;
-        overflow: auto;
-      }
-    }
-  </style>
-  <canvas></canvas>
-  <main>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>How waves work · Foam</title>
+    <meta
+      name="description"
+      content="Follow a wave from a patch of wind to a breaking reef. Change the swell, ride inside a barrel and turn four surfboards in your hands."
+    />
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
     <header>
-      <div class="row">
-        <button id="brand" title="Controls" data-i="wave">Wave Lab</button
-        ><button id="film" data-i="play">Film</button>
-      </div>
-      <div class="glass row icons">
-        <button id="pause" title="Pause" data-i="pause"></button
-        ><button id="reset" title="Reset" data-i="reset"></button
-        ><button id="photo" title="Save image" data-i="camera"></button
-        ><button id="full" title="Hide controls" data-i="full"></button>
+      <a href="#breaks" id="brand"
+        ><img src="foam.svg" alt="Foam" /><span>How waves work</span></a
+      >
+      <nav aria-label="How waves work"></nav>
+      <div class="actions">
+        <button id="sound" title="Turn sound on" data-icon="mute"></button>
+        <button id="info" title="About this model" data-icon="info"></button>
       </div>
     </header>
-    <nav class="glass">
-      <button id="orbit" data-i="orbit" class="on">Orbit</button
-      ><button id="sun" data-i="sun">Sun</button
-      ><button id="ride" data-i="ride">Ride</button>
-    </nav>
-    <div class="hint">Drag to orbit &nbsp; · &nbsp; Scroll to zoom</div>
-    <footer>
-      <div id="panel" class="glass"></div>
-      <div class="glass bar">
-        <button class="pick" id="waves">
-          <img alt="" /><span><small>Wave</small><b></b></span>⌃</button
-        ><button class="pick" id="lights">
-          <img alt="" /><span><small>Light</small><b></b></span>⌃</button
-        ><i></i><button id="motion" data-i="motion">Motion</button
-        ><button id="inspect" data-i="inspect">Inspect</button
-        ><button id="adjust" data-i="adjust">Adjust</button>
-      </div>
-    </footer>
-  </main>
-  <button
-    hidden
-    id="exit"
-    class="glass"
-    data-i="close"
-    title="Show controls"
-  ></button>
-  <script src="lab.js"></script>
+    <main>
+      <section id="stage" aria-label="Interactive model">
+        <canvas
+          id="sea"
+          tabindex="0"
+          aria-label="Drag to look around. Scroll or pinch to zoom."
+        ></canvas>
+        <canvas
+          id="board"
+          hidden
+          tabindex="0"
+          aria-label="Drag to turn the surfboard."
+        ></canvas>
+        <canvas id="sectionOverlay" hidden></canvas>
+        <div id="loading">Drawing the sea…</div>
+        <div id="top">
+          <button id="film" data-icon="film">Watch film</button>
+          <button
+            id="adjust"
+            title="Wave settings"
+            data-icon="sliders"
+          ></button>
+        </div>
+        <div id="bottom">
+          <div id="playback">
+            <button id="pause" data-icon="pause" title="Pause"></button>
+            <input
+              id="progress"
+              type="range"
+              aria-label="Scrub through the wave"
+              min="0"
+              max="1"
+              step=".001"
+              value=".43"
+            />
+            <button id="speed" title="Playback speed">1×</button>
+          </div>
+          <div id="views"></div>
+          <div id="tools">
+            <button id="reset" data-icon="reset" title="Reset view"></button>
+            <button id="sun" data-icon="sun" title="Light and sun"></button>
+            <button id="photo" title="Save a still" data-icon="camera"></button>
+            <button id="full" title="Hide controls" data-icon="full"></button>
+          </div>
+        </div>
+        <div id="popover" hidden></div>
+        <button
+          id="exit"
+          data-icon="close"
+          title="Show controls"
+          hidden
+        ></button>
+      </section>
+      <section id="lesson">
+        <div id="copy">
+          <h1></h1>
+          <p id="lead"></p>
+          <p id="detail"></p>
+        </div>
+        <canvas id="diagram" role="img"></canvas>
+        <div id="experiment"></div>
+      </section>
+    </main>
+    <dialog id="about">
+      <form method="dialog">
+        <h2>How waves work</h2>
+        <button title="Close" data-icon="close"></button>
+      </form>
+      <p>
+        These are examples you can change. They don’t describe today’s surf or
+        any particular beach.
+      </p>
+      <h3>Try it</h3>
+      <p>
+        Drag the sea to look around. Pinch or scroll to zoom. On Breaks, pause
+        the wave and switch between the view from the water and a slice through
+        the same wave. Drag the time slider to run it backwards.
+      </p>
+      <p class="desktop">
+        Space pauses the scene. O, R and S switch between Orbit, Ride and Slice.
+        H hides the controls. Escape brings them back.
+      </p>
+      <h3>What the numbers mean</h3>
+      <p>
+        The charts use linear wave theory. In deep water, a crest travels at gT
+        / 2π. A group of similar waves carries energy at half that speed. T is
+        the time between crests in seconds. We use g = 9.81 m/s².
+      </p>
+      <p>
+        Travel times assume a straight route in deep water with no currents.
+        Sets combines two regular swells. Real seas have many more. The shallows
+        chart solves the wave equation for each depth and follows energy up a
+        slope until just before breaking.
+      </p>
+      <h3>What we draw</h3>
+      <p>
+        The 3D scenes exaggerate wave height and compress distances. We draw the
+        break with curves, moving ripples and spray. Each bottom is one example.
+        Tide, wind and the shape of the seabed can make the same spot break
+        differently another day.
+      </p>
+      <p>
+        The boards are examples, each sized to fit the screen. Their lengths
+        give you the real comparison. When visiting a break, spend time watching
+        it and ask people who surf there how the line-up works.
+      </p>
+      <h3>Further reading</h3>
+      <p>
+        <a
+          href="https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Physical_Oceanography_%28Stewart%29/17%3A_Coastal_Processes_and_Tides/17.1%3A_Shoaling_Waves_and_Coastal_Processes"
+          target="_blank"
+          rel="noopener"
+          >Robert Stewart on shoaling and breaking</a
+        ><br />
+        <a
+          href="https://dspace.zcu.cz/items/4ca43331-3d76-49df-a43f-fe5f2a548b06"
+          target="_blank"
+          rel="noopener"
+          >Jeschke and colleagues on drawing breaking waves</a
+        ><br />
+        <a
+          href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/"
+          target="_blank"
+          rel="noopener"
+          >NASA Earth Observatory, Blue Marble, August 2004</a
+        >
+      </p>
+    </dialog>
+    <script src="lab.js"></script>
+  </body>
 </html>
