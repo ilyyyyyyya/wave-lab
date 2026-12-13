@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { drawSection, drawTrace } from "./inspect.js";
 import { waves, lights } from "./guide.js";
 
@@ -33,15 +34,8 @@ function preview(el, column, light, count = waves.length) {
 export function createDock(
   root,
   s,
-  { choose, light, view, mode, pause, playing, redraw, svg, icons, fill },
+  { choose, light, view, mode, pause, playing, redraw, fill },
 ) {
-  const chevron = svg("M6 15l6-6 6 6");
-  const symbols = {
-    motion:
-      "M3 8h9a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M5 16h9a2.5 2.5 0 1 1-2.5 2.5",
-    inspect: "M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5",
-    adjust: icons.sliders,
-  };
   let opened;
   function close(restore = false) {
     if (!opened) return false;
@@ -78,18 +72,18 @@ export function createDock(
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", key + "Menu");
     btn.onclick = (e) => toggle(key, e.detail === 0);
-    if (symbols[key]) {
+    if (key !== "break" && key !== "light") {
       btn.className = "labTool";
       btn.title = label;
       btn.setAttribute("aria-label", label);
-      btn.innerHTML = svg(symbols[key]) + "<span>" + label + "</span>";
+      btn.innerHTML = icon(key) + "<span>" + label + "</span>";
     } else {
       btn.className = "labPicker";
       btn.innerHTML =
         '<span class="photo"></span><span><small>' +
         label +
         "</small><span></span></span>" +
-        chevron;
+        icon("chevron");
     }
     dock.append(btn);
     if (key === "light") {
@@ -109,7 +103,7 @@ export function createDock(
       '<button aria-label="Close ' +
       label.toLowerCase() +
       '">' +
-      svg(icons.close) +
+      icon("close") +
       "</button></div>";
     panel.querySelector("button").onclick = () => close(true);
     root.append(panel);
@@ -179,8 +173,8 @@ export function createDock(
   };
   function syncPlay() {
     playback.innerHTML = playing()
-      ? svg(icons.pause) + "Pause"
-      : svg(icons.play) + "Play";
+      ? icon("pause") + "Pause"
+      : icon("play") + "Play";
   }
   const inputs = [];
   function slider(panel, [key, name, min, max, step, unit], factor = 1) {
@@ -221,7 +215,7 @@ export function createDock(
   id("adjustMenu").insertAdjacentHTML(
     "beforeend",
     '<button id="labReset" class="panelAction">' +
-      svg(icons.reset) +
+      icon("reset") +
       "Reset wave</button>",
   );
   id("labReset").onclick = () => {

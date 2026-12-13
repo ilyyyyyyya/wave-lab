@@ -1,32 +1,14 @@
+import { icon } from "./icons.js";
 import { createDock } from "./lab-controls.js";
 import { ocean } from "./ocean.js";
 import { getView, section } from "./view.js";
 import { waves, lights } from "./guide.js";
 import { clamp, mix, duration } from "./profile.js";
 const id = (name) => document.getElementById(name);
-const icons = {
-  play: "M6 3L21 12 6 21Z",
-  pause: "M8 5V19 M16 5V19",
-  reset: "M4 11a8 8 0 1 1 2 7 M4 5v6h6",
-  orbit:
-    "M18.4 11.9a6.4 6.4 0 1 1-12.8.2 6.4 6.4 0 0 1 12.8-.2 M12 5.6C6.3 7.7.5 13.5 1.9 16.4c1.3 2.7 7.4 1 12.1-1.9C19.6 11 23.2 6.8 22 5c-.8-1.2-3.3-1.1-6.2-.1",
-  ride: "M2 18c5-1 6-13 15-13 2.5 0 4 1.1 5 3.4-4.5-2.1-8.6.7-8.6 4.7S17 19 22 19H7",
-  slice: "M12 2L22 7 12 12 2 7Z M2 12L12 17 22 12 M2 17L12 22 22 17",
-  sliders:
-    "M2 7h4m4 0h12M2 17h12m4 0h4 M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0 M18 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0",
-  close: "M5 5L19 19M19 5L5 19",
-  download: "M12 3V15M7 10L12 15L17 10M3 15V20H21V15",
-};
-const svg = (d, box = "0 0 24 24") =>
-  '<svg aria-hidden="true" viewBox="' + box + '"><path d="' + d + '"/></svg>';
-function glyph(button, name, title) {
-  button.innerHTML = svg(icons[name]);
-  button.title = title;
-  button.setAttribute("aria-label", title);
-}
-document.querySelectorAll("[data-icon]").forEach((b) => {
-  if (b.title && !b.textContent.trim()) glyph(b, b.dataset.icon, b.title);
-  else b.insertAdjacentHTML("afterbegin", svg(icons[b.dataset.icon]));
+document.querySelectorAll("[data-icon]").forEach((button) => {
+  if (button.title && !button.textContent.trim())
+    button.setAttribute("aria-label", button.title);
+  button.insertAdjacentHTML("afterbegin", icon(button.dataset.icon));
 });
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const stage = id("stage"),
@@ -478,8 +460,6 @@ const dock = createDock(id("waveTypes"), s, {
   redraw: () => {
     dirty = true;
   },
-  svg,
-  icons,
   fill,
 });
 const webgl = sea.getContext("webgl2", { antialias: true });

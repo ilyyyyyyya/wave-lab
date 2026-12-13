@@ -113,7 +113,7 @@ button svg {
 #top {
   justify-content: space-between;
 }
-#filmActions,
+#film,
 #labBrand a,
 #waveTypes {
   pointer-events: auto;
@@ -124,17 +124,17 @@ button svg {
   min-height: 44px;
 }
 #film {
-  height: 44px;
-  padding: 0 9px;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 520;
+  height: 46px;
+  padding: 0 18px 0 15px;
+  border-radius: 40px;
+  gap: 7px;
+  font-weight: 480;
 }
 #film svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   fill: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1;
   transition: transform 0.2s var(--ease);
 }
 #views {
@@ -307,9 +307,6 @@ input:active::-webkit-slider-thumb {
 #top {
   top: calc(env(safe-area-inset-top) + var(--edge));
 }
-#filmActions {
-  margin-right: -9px;
-}
 #filmResult {
   bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 96px);
 }
@@ -346,6 +343,7 @@ input:active::-webkit-slider-thumb {
   line-height: 1.25;
   white-space: nowrap;
 }
+#film,
 #views,
 #labDock,
 .labPanel,
@@ -671,6 +669,9 @@ input:active::-webkit-slider-thumb {
     box-shadow: 0 0 0 4px #ffffff0f;
     color: white;
   }
+  #film:hover {
+    background-color: rgba(17, 20, 28, 0.9);
+  }
   #film:hover svg {
     transform: scale(1.1);
   }
@@ -703,6 +704,12 @@ input:active::-webkit-slider-thumb {
   }
   #labBrand span {
     font-size: 10px;
+  }
+  #film {
+    height: 42px;
+    font-size: 13px;
+    padding: 0 15px 0 12px;
+    gap: 6px;
   }
   #views {
     top: 54px;
@@ -854,6 +861,9 @@ input:active::-webkit-slider-thumb {
   #labBrand span {
     font-size: 9px;
     letter-spacing: 0.13em;
+  }
+  #film {
+    height: 40px;
   }
   #views {
     top: 0;

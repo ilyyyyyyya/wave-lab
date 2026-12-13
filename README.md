@@ -49,7 +49,7 @@ The lip meets the water where the modelled tip crosses the receiving surface. Se
 
 ## Build
 
-The repository includes the browser bundles. lab.js loads film-bundle.js only on the first save. sh build.sh uses the existing checkout’s esbuild, Three.js and Mediabunny. It never installs anything. For a fresh checkout with no dependencies, verify the working directory and the package name before installing.
+The repository includes the browser bundles. lab.js loads film-bundle.js only on the first save. sh build.sh uses the existing checkout’s esbuild, Three.js, Hugeicons and Mediabunny. It never installs anything. For a fresh checkout with no dependencies, verify the working directory and the package name before installing.
 
 ```sh
 test "$(node -p "require('./package.json').name")" = wave-lab && npm install --prefix "$PWD"
@@ -69,6 +69,7 @@ The Foam wordmark and favicon are separate brand assets. Replace them with your 
 
 ## References and credits
 
+- Interface icons come from [Hugeicons Free](https://github.com/hugeicons/hugeicons) under its [MIT licence](hugeicons-license.txt). The wave cross-sections come from the simulation.
 - Robert H. Stewart, [Shoaling Waves and Coastal Processes](https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Physical_Oceanography_%28Stewart%29/17%3A_Coastal_Processes_and_Tides/17.1%3A_Shoaling_Waves_and_Coastal_Processes).
 - Stefan Jeschke, Hermann Birkholz and Heidrun Schumann, [A procedural model for interactive animation of breaking ocean waves](https://dspace.zcu.cz/items/4ca43331-3d76-49df-a43f-fe5f2a548b06). Background for the procedural approach.
 - [Mediabunny 1.66.7 source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.7.tgz) handles encoding and packaging. The [MPL 2.0 licence](mediabunny-license.txt) is included.
