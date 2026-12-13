@@ -243,8 +243,12 @@ nav a[aria-current]::after {
   width: 17px;
   height: 17px;
 }
-#film {
-  padding: 0 13px;
+#filmActions {
+  display: flex;
+  gap: 6px;
+}
+#filmActions button {
+  padding: 0 12px;
 }
 #adjust {
   margin-left: auto;
@@ -789,9 +793,6 @@ dialog p {
     right: 62px;
     transform: none;
   }
-  #stage:has(#cutBox:not([hidden])) #film {
-    visibility: hidden;
-  }
 }
 @media (max-width: 760px) and (orientation: portrait) {
   #stage {
@@ -949,4 +950,104 @@ dialog p {
   #stage.waves {
     height: max(260px, calc(100svh - var(--head)));
   }
+}
+@media (max-width: 795px) {
+  #stage:has(#cutBox:not([hidden])) #filmActions button {
+    padding: 0;
+    width: 38px;
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 380px) {
+  #cutBox {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  #cut {
+    width: clamp(82px, calc(100vw - 235px), 100px);
+  }
+}
+@media (max-width: 365px) {
+  #filmActions button {
+    padding: 0 8px;
+  }
+}
+.exporting #stage {
+  background: #000;
+}
+.exporting #sea {
+  object-fit: contain;
+  pointer-events: none;
+}
+.exporting #exit,
+.clean #filmResult {
+  display: none;
+}
+#saving,
+#filmResult {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  padding: 6px 6px 6px 16px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  font-size: 14px;
+  font-weight: 510;
+  z-index: 12;
+  color: white;
+  background: #071925dc;
+  border: 1px solid #ffffff42;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 5px 24px #0002;
+}
+#saving {
+  position: absolute;
+  bottom: max(30px, env(safe-area-inset-bottom));
+}
+#saving label {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+#saving progress {
+  display: block;
+  width: min(46vw, 220px);
+  height: 4px;
+  appearance: none;
+  background: #ffffff3d;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 6px 0 3px;
+}
+#saving progress::-webkit-progress-bar {
+  background: transparent;
+}
+#saving progress::-webkit-progress-value {
+  background: white;
+}
+#saving progress::-moz-progress-bar {
+  background: white;
+}
+#saving button {
+  background: #ffffff20;
+}
+#filmResult {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+}
+#filmDownload {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+#filmResult button {
+  height: 36px;
+  min-width: 34px;
+  padding: 0;
 }

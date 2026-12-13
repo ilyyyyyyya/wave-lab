@@ -48,7 +48,7 @@ export function getView(s, mode, aspect, film) {
       fov,
     };
   }
-  if (mode === "slice") {
+  if (mode === "slice" && film === null) {
     const row = profile(s, f, s.cut);
     const z = mix(row[30], row[6], 0.52);
     const d = Math.max(

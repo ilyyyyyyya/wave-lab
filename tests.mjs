@@ -136,3 +136,29 @@ test("Ride stays in air as the edited lip folds over", () => {
           );
         }
 });
+
+test("Watch and Save follow all three shots, including from Slice", () => {
+  for (const preset of [...waves, ...breaks]) {
+    for (const aspect of [16 / 9, 9 / 16]) {
+      let previous;
+      for (const time of [0, 9, 16, 23.96]) {
+        const state = {
+          ...preset,
+          kind: 0,
+          phase: 0.27 + 0.018 * time,
+          pan: 0,
+          tilt: 0,
+          rideFov: 67,
+          cut: 0,
+        };
+        const view = getView(state, "slice", aspect, time);
+        assert.deepEqual(view, getView(state, "orbit", aspect, time));
+        assert.ok(
+          [...view.pos, ...view.target, view.fov].every(Number.isFinite),
+        );
+        assert.notDeepEqual(view.pos, previous);
+        previous = view.pos;
+      }
+    }
+  }
+});

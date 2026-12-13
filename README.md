@@ -13,6 +13,12 @@
 - [Waves](https://wave-lab-ilya.vercel.app/#waves) lets you shape a roller, crumble, wall, barrel, wedge, A-frame, double-up or closeout. Drag vertically to change the nominal height and horizontally to curl the lip. W returns to Shape. Curl is a percentage of the model’s range. The presets illustrate common surf descriptions, which can overlap.
 - [Boards](https://wave-lab-ilya.vercel.app/#boards) shows four rotatable models. Each fits its viewport independently. Lengths, rails, rocker and fin configurations are examples.
 
+## Save a film
+
+Choose a wave and light in Waves or Breaks. Turn on the sound first to include the surf. Save film renders all three camera shots locally and downloads the result. Keep this tab open. Cancel or Escape returns to your wave without saving a partial video. Use the download link if your browser blocks the automatic download.
+
+The film runs for 24 seconds at 24 frames per second. The window orientation at the start chooses 1920 × 1080 or 1080 × 1920. The encoder tries MP4 with H.264 and optional AAC first, then WebM with VP9 or VP8 and optional Opus. Encoding requires WebCodecs and compatible codecs on this device. An offline audio mix follows the same wave phase and camera cuts. No microphone, screen capture or uploads are involved.
+
 ## How it works
 
 Settings, camera and controls live in main.js and view.js. guide.js holds the chapter text, presets and slider ranges. figures.js uses linear wave theory. T is period in seconds, g is 9.81 m/s², h is local depth in metres and k is wavenumber in radians per metre.
@@ -27,7 +33,7 @@ boards.js generates station-based hulls, rails, fins and stringers, then composi
 
 ## Build
 
-The repository includes the browser bundle. sh build.sh uses only the existing checkout's esbuild and Three.js. It never installs anything. For a fresh checkout with no dependencies, verify the working directory and the package name before installing.
+The repository includes the browser bundles. lab.js loads film-bundle.js only on the first save. sh build.sh uses the existing checkout’s esbuild, Three.js and Mediabunny. It never installs anything. For a fresh checkout with no dependencies, verify the working directory and the package name before installing.
 
 ```sh
 test "$(node -p "require('./package.json').name")" = wave-lab && npm install --prefix "$PWD"
@@ -43,4 +49,5 @@ Static hosting uses the committed bundle. Open index.html directly for a local c
 - Stefan Jeschke, Hermann Birkholz and Heidrun Schumann, [A procedural model for interactive animation of breaking ocean waves](https://dspace.zcu.cz/items/4ca43331-3d76-49df-a43f-fe5f2a548b06). Background for the procedural approach.
 - [NASA Earth Observatory, Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), August 2004 with topography and bathymetry. [Source JPEG](https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x5400x2700.jpg?w=3072&h=1536&fit=clip). The storm, clouds and rings are generated here.
 - Inspired by [Cloud Lab](https://github.com/lovisdotio/cloud-lab). The ocean renderer and lesson content are independent.
+- [Mediabunny 1.66.7 source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.7.tgz) handles encoding and packaging. The [MPL 2.0 licence](mediabunny-license.txt) is included.
 - Foam wordmark, favicon and design conventions from Foam. Three.js and Inter Tight licences are included.

@@ -75,11 +75,11 @@ vec3 sky(vec3 d){
  return c+beam*(.28*pow(mu,7.)+.35*pow(mu,90.)+.45*pow(mu,460.));
 }
 vec3 grade(vec3 c){
- c=max(vec3(0.),c*exposure);
+ c=max(vec3(0.),c);
  // Shoulder for the glints and the bright edges of the clouds.
  c=min(c,vec3(.69))+.31*(1.-exp(-max(vec3(0.),c-.69)*3.23));
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- return c+(grain-.5)*.015;
+ return (c+(grain-.5)*.015)*exposure;
 }
 `;
 const skyShader =

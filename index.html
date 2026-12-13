@@ -41,7 +41,14 @@
         <canvas id="sectionOverlay" hidden></canvas>
         <div id="loading">Drawing the sea…</div>
         <div id="top">
-          <button id="film" data-icon="film">Watch film</button>
+          <div id="filmActions">
+            <button id="film" aria-label="Watch film" data-icon="film">
+              Watch film
+            </button>
+            <button id="saveFilm" aria-label="Save film" data-icon="download">
+              Save film
+            </button>
+          </div>
           <button
             id="adjust"
             title="Wave settings"
@@ -71,6 +78,15 @@
           </div>
         </div>
         <div id="popover" hidden></div>
+        <div id="saving" hidden>
+          <div>
+            <label for="exportProgress"
+              >Saving film <span id="percent">0%</span></label
+            >
+            <progress id="exportProgress" max="100" value="0"></progress>
+          </div>
+          <button id="cancelFilm">Cancel</button>
+        </div>
         <button
           id="exit"
           data-icon="close"
@@ -88,6 +104,11 @@
         <div id="experiment"></div>
       </section>
     </main>
+    <div id="filmResult" hidden>
+      <span id="filmMessage" role="status"></span>
+      <a id="filmDownload" hidden></a>
+      <button id="dismissFilm" data-icon="close" title="Dismiss"></button>
+    </div>
     <dialog id="about">
       <form method="dialog">
         <h2>How waves work</h2>
@@ -102,6 +123,11 @@
         On Waves, choose a shape. Drag up to lift the wave and right to curl the
         lip. Switch to Orbit to turn the wave, Ride to see it from the water or
         Slice to look inside. Drag the time slider to run the wave backwards.
+      </p>
+      <p>
+        In Waves and Breaks, Save film makes a 24-second video with your wave
+        and lighting. Turn sound on first to include the surf. Hold your phone
+        upright for a vertical film or sideways for a wide one.
       </p>
       <p class="desktop">
         Space pauses the scene. O, R and S switch between Orbit, Ride and Slice.

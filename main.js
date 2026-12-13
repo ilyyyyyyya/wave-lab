@@ -3,7 +3,7 @@ import { ocean } from "./ocean.js";
 import { getView, section } from "./view.js";
 import { drawFigure, setIntervalSeconds, travelSeconds } from "./figures.js";
 import { createBoards } from "./boards.js";
-import { createSurfAudio } from "./surf-audio.js";
+import { createSurfAudio, renderSurf } from "./surf-audio.js";
 import { chapters, boards, breaks, waves, lights } from "./guide.js";
 import { clamp, mix, envelope, duration, TAU } from "./profile.js";
 const $ = (q) => document.querySelector(q),
@@ -26,6 +26,7 @@ const icons = {
   mute: "M3 9h4l5-4v14l-5-4H3Z M16 9L22 15M16 15L22 9",
   audio: "M3 9h4l5-4v14l-5-4H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19",
   info: "M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M12 11v6 M12 7v.5",
+  download: "M12 3V15M7 10L12 15L17 10M3 15V20H21V15",
   film: "M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M10 8l6 4-6 4Z",
 };
 const svg = (d, box = "0 0 24 24") =>
@@ -60,6 +61,7 @@ let boardPose,
   clean = false,
   film = null,
   preFilm,
+  exporting,
   dirty = true,
   shot,
   last;
@@ -357,6 +359,7 @@ function lesson() {
 }
 function go() {
   if (clean) focus(false);
+  dismissFilm();
   pointers.clear();
   const key = location.hash.slice(1);
   chapter = chapters.find((c) => c.name.toLowerCase() === key) || chapters[5];
@@ -437,26 +440,158 @@ function focus(on) {
   document.body.classList.toggle("clean", on);
   id("exit").hidden = !on;
   if (!on && film !== null) {
+    if (exporting) {
+      exporting.abort();
+      id("saveFilm").focus({ preventScroll: true });
+    }
+    exporting = null;
+    id("saving").hidden = true;
+    document.body.classList.remove("exporting");
     film = null;
-    sea.style.filter = "";
     Object.assign(s, preFilm.s);
     pause(!preFilm.playing);
+    window.scrollTo(0, preFilm.scroll);
     slice.hidden = !s.section && s.kind !== 3;
     shot = null;
+    last = performance.now();
   }
   reveal();
   dirty = true;
 }
+const filmLength = 24;
+const filmPhase = (t) => 0.27 + 0.018 * t;
+function seekFilm(t) {
+  film = t;
+  s.phase = filmPhase(t);
+  s.exposure = clamp(
+    Math.min(t, Math.abs(t - 9), Math.abs(t - 16), filmLength - t) / 0.24,
+  );
+}
 function playFilm() {
-  preFilm = { s: { ...s }, playing };
+  if (film !== null) return;
+  dismissFilm();
+  pointers.clear();
+  preFilm = { s: { ...s }, playing, scroll: window.scrollY };
   film = 0;
   s.section = 0;
   slice.hidden = true;
-  s.phase = 0.27;
+  s.phase = filmPhase(0);
+  s.rideFov = 67;
   s.pan = s.tilt = 0;
   pause(false);
   focus(true);
 }
+
+// Load the encoder only after a save request. A classic script works both
+// on the hosted site and when the guide is opened from disk.
+let loadingEncoder;
+function filmEncoder() {
+  if (!loadingEncoder)
+    loadingEncoder = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "film-bundle.js";
+      script.onload = () => resolve(window.FoamFilm);
+      script.onerror = () => {
+        loadingEncoder = null;
+        reject(new Error("Film encoder unavailable"));
+      };
+      document.head.append(script);
+    });
+  return loadingEncoder;
+}
+const link = id("filmDownload");
+function dismissFilm() {
+  id("filmResult").hidden = true;
+  link.hidden = true;
+  if (link.hasAttribute("href")) {
+    const url = link.href;
+    link.removeAttribute("href");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+}
+function filmMessage(text) {
+  id("filmMessage").textContent = text;
+  id("filmResult").hidden = false;
+}
+function exportProgress(value) {
+  id("exportProgress").value = value;
+  id("percent").textContent = value + "%";
+}
+async function saveFilm() {
+  if (film !== null || !isBreak()) return;
+  const name = (
+    isWaves() ? waves[s.waveIndex] : breaks[s.model]
+  ).name.toLowerCase();
+  const portrait = innerHeight > innerWidth;
+  playFilm();
+  const job = new AbortController();
+  exporting = job;
+  const { signal } = job;
+  document.body.classList.add("exporting");
+  exportProgress(0);
+  id("saving").hidden = false;
+  id("cancelFilm").focus({ preventScroll: true });
+  if (sound) audio.update({ playing: false });
+  let result;
+  try {
+    const encoder = await filmEncoder();
+    signal.throwIfAborted();
+    result = await encoder.encode({
+      signal,
+      canvas: sea,
+      portrait,
+      seconds: filmLength,
+      soundtrack: sound
+        ? () =>
+            renderSurf(filmLength, (time) => {
+              const phase = filmPhase(time);
+              return {
+                phase,
+                impact: envelope({ ...s, phase }).impact,
+                wind: s.wind,
+                ride: Number(time >= 16),
+                speed: 1,
+              };
+            })
+        : null,
+      frame(time, w, h) {
+        if (webgl.isContextLost()) throw new Error("WebGL context lost");
+        seekFilm(time);
+        draw(w, h, true);
+      },
+      progress(value) {
+        if (!signal.aborted) exportProgress(value);
+      },
+    });
+    if (signal.aborted) return;
+    if (!result)
+      filmMessage(
+        "This browser can’t save this film. Try Chrome on a computer.",
+      );
+  } catch (error) {
+    if (signal.aborted) return;
+    console.error(error);
+    filmMessage("Couldn’t save the film. Try again in Chrome.");
+  } finally {
+    if (exporting === job) {
+      focus(false);
+    }
+  }
+  if (result) {
+    link.href = URL.createObjectURL(result.blob);
+    link.download = "foam-" + name + "." + result.ext;
+    link.textContent = "Download " + result.ext.toUpperCase();
+    link.hidden = false;
+    filmMessage("Film ready");
+    link.click();
+  }
+}
+id("saveFilm").onclick = saveFilm;
+id("cancelFilm").onclick = () => focus(false);
+id("dismissFilm").onclick = dismissFilm;
+window.addEventListener("pagehide", () => {
+  if (exporting) focus(false);
+});
 function speedLabel() {
   id("speed").textContent =
     (s.speed === 0.65
@@ -594,6 +729,8 @@ function move(dx, dy, sun) {
   dirty = true;
 }
 document.addEventListener("pointerdown", (e) => {
+  if (!id("filmResult").hidden && !id("filmResult").contains(e.target))
+    dismissFilm();
   if (opened && !pop.contains(e.target) && !id(opened).contains(e.target))
     hidePop();
 });
@@ -622,6 +759,7 @@ for (const el of [board, sea]) {
   };
   el.oncontextmenu = (e) => e.preventDefault();
   el.onwheel = (e) => {
+    if (film !== null) return;
     if (
       isBoard() ||
       mode === "slice" ||
@@ -634,6 +772,11 @@ for (const el of [board, sea]) {
 }
 window.onkeydown = (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || id("about").open) return;
+  if (exporting && e.key !== "Escape") return;
+  if (e.key === "Escape" && !id("filmResult").hidden) {
+    dismissFilm();
+    return;
+  }
   if (e.key === "Escape") {
     if (clean) focus(false);
     else if (opened) hidePop();
@@ -775,6 +918,10 @@ function pixelBudget(raw) {
 function tick(now) {
   const raw = (now - (last ?? now)) / 1000;
   last = now;
+  if (exporting) {
+    requestAnimationFrame(tick);
+    return;
+  }
   delta = clamp(raw, 0.001, 0.12);
   const run =
     playing &&
@@ -787,17 +934,8 @@ function tick(now) {
     if (isBreak()) s.phase = (s.phase + (delta * s.speed) / duration) % 1;
     s.clock += elapsed;
     if (film !== null) {
-      film += delta;
-      s.phase = 0.27 + 0.018 * film;
-      if (!reduce.matches)
-        sea.style.filter =
-          "brightness(" +
-          clamp(
-            Math.min(film, Math.abs(film - 9), Math.abs(film - 16), 24 - film) /
-              0.24,
-          ) +
-          ")";
-      if (film >= 24) focus(false);
+      seekFilm(film + delta);
+      if (film >= filmLength) focus(false);
     }
   }
   if (sound)
@@ -806,8 +944,8 @@ function tick(now) {
       playing: run && s.kind !== 3,
       impact: isBreak() ? envelope(s).impact : 0,
       wind: s.kind === 1 ? s.fetchWind / 30 : s.wind,
-      ride: Number(mode === "ride" || film >= 16),
-      speed: s.speed,
+      ride: Number(film === null ? mode === "ride" : film >= 16),
+      speed: film === null ? s.speed : 1,
     });
   if (dirty || run) {
     dirty = false;

@@ -64,8 +64,80 @@ function surfBand(context, seconds, bottom, top, width, texture) {
   return buffer;
 }
 
+// Use the same filters and gain curves for live playback and the film.
+function mixer(context) {
+  let master, cover;
+  const layers = [];
+  const attack = [0.17, 0.06, 0.34, 0.09];
+  const release = [0.52, 0.32, 1.25, 0.45];
+  let lastPitch, lastRide;
+
+  master = context.createGain();
+  master.gain.value = 0;
+  master.connect(context.destination);
+  cover = context.createBiquadFilter();
+  cover.type = "lowpass";
+  cover.Q.value = -5;
+  cover.connect(master);
+  for (const settings of [
+    [6.13, 40, 125, 0.24, 0.38],
+    [5.37, 115, 540, 0.53, 0.58],
+    [7.41, 440, 2300, 0.69, 0.78],
+    [4.57, 2100, 7800, 0.76, 0.98],
+  ]) {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    source.buffer = surfBand(context, ...settings);
+    source.loop = true;
+    source.connect(gain).connect(cover);
+    source.start();
+    layers.push({ source, gain, previous: 0 });
+  }
+
+  function mix(next, now) {
+    const { phase, impact, wind, ride, speed } = next;
+    const swell = 0.92 + 0.08 * Math.sin(Math.PI * 4 * phase);
+    const pitch = 0.86 + 0.14 * Math.sqrt(speed);
+    const levels = [
+      (0.14 + 0.28 * impact + 0.12 * ride) * swell,
+      0.065 + 0.35 * impact + 0.055 * ride,
+      0.11 + 0.21 * impact,
+      (0.015 + 0.047 * impact + 0.026 * wind) * (1 - 0.4 * ride),
+    ];
+    // The wash lingers after the initial thud. Muffle the air inside the barrel.
+    if (lastRide !== ride)
+      cover.frequency.setTargetAtTime(10500 - 8200 * ride, now, 0.14);
+    layers.forEach((layer, i) => {
+      if (lastPitch !== pitch)
+        layer.source.playbackRate.setTargetAtTime(pitch, now, 0.12);
+      if (Math.abs(levels[i] - layer.previous) < 0.0001) return;
+      const decay = levels[i] > layer.previous ? attack[i] : release[i];
+      layer.gain.gain.setTargetAtTime(levels[i], now, decay / pitch);
+      layer.previous = levels[i];
+    });
+    lastPitch = pitch;
+    lastRide = ride;
+  }
+  return { master, mix };
+}
+
+export function renderSurf(seconds, stateAt) {
+  const context = new OfflineAudioContext(2, seconds * 48000, 48000);
+  const { master, mix } = mixer(context);
+  master.gain.setValueAtTime(0, 0);
+  master.gain.linearRampToValueAtTime(1, 0.4);
+  master.gain.setValueAtTime(1, seconds - 0.65);
+  master.gain.linearRampToValueAtTime(0, seconds);
+  for (let step = 0; step < seconds * 24; step++) {
+    const time = step / 24;
+    mix(stateAt(time), time);
+  }
+  return context.startRendering();
+}
+
 export function createSurfAudio() {
-  let context, master, cover, timer;
+  let context, master, mix, timer;
   let enabled = false;
   let state = {
     phase: 0,
@@ -75,37 +147,11 @@ export function createSurfAudio() {
     playing: false,
     speed: 1,
   };
-  const layers = [];
-  const attack = [0.17, 0.06, 0.34, 0.09];
-  const release = [0.52, 0.32, 1.25, 0.45];
-  let lastPitch, lastRide;
-
   function init() {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) throw new Error("Web Audio is unavailable");
     context = new Audio();
-    master = context.createGain();
-    master.gain.value = 0;
-    master.connect(context.destination);
-    cover = context.createBiquadFilter();
-    cover.type = "lowpass";
-    cover.Q.value = -5;
-    cover.connect(master);
-    for (const settings of [
-      [6.13, 40, 125, 0.24, 0.38],
-      [5.37, 115, 540, 0.53, 0.58],
-      [7.41, 440, 2300, 0.69, 0.78],
-      [4.57, 2100, 7800, 0.76, 0.98],
-    ]) {
-      const source = context.createBufferSource();
-      const gain = context.createGain();
-      gain.gain.value = 0;
-      source.buffer = surfBand(context, ...settings);
-      source.loop = true;
-      source.connect(gain).connect(cover);
-      source.start();
-      layers.push({ source, gain, previous: 0 });
-    }
+    ({ master, mix } = mixer(context));
     document.addEventListener("visibilitychange", visibility);
   }
 
@@ -130,29 +176,7 @@ export function createSurfAudio() {
     if (!enabled || document.hidden) return;
     if (changed) visibility();
     if (!state.playing) return;
-    const { phase, impact, wind, ride, speed } = next;
-    const now = context.currentTime;
-    const swell = 0.92 + 0.08 * Math.sin(Math.PI * 4 * phase);
-    const pitch = 0.86 + 0.14 * Math.sqrt(speed);
-    const levels = [
-      (0.14 + 0.28 * impact + 0.12 * ride) * swell,
-      0.065 + 0.35 * impact + 0.055 * ride,
-      0.11 + 0.21 * impact,
-      (0.015 + 0.047 * impact + 0.026 * wind) * (1 - 0.4 * ride),
-    ];
-    // The wash lingers after the initial thud. Muffle the air inside the barrel.
-    if (lastRide !== ride)
-      cover.frequency.setTargetAtTime(10500 - 8200 * ride, now, 0.14);
-    layers.forEach((layer, i) => {
-      if (lastPitch !== pitch)
-        layer.source.playbackRate.setTargetAtTime(pitch, now, 0.12);
-      if (Math.abs(levels[i] - layer.previous) < 0.0001) return;
-      const decay = levels[i] > layer.previous ? attack[i] : release[i];
-      layer.gain.gain.setTargetAtTime(levels[i], now, decay / pitch);
-      layer.previous = levels[i];
-    });
-    lastPitch = pitch;
-    lastRide = ride;
+    mix(next, context.currentTime);
   }
 
   async function enable(on) {
@@ -172,8 +196,7 @@ export function createSurfAudio() {
     document.removeEventListener("visibilitychange", visibility);
     context?.close().catch(() => {});
     context = null;
-    lastPitch = lastRide = undefined;
-    layers.length = 0;
+    master = mix = null;
   }
 
   return { enable, update, dispose };
