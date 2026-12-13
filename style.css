@@ -494,7 +494,8 @@ small {
   color: white;
   opacity: 0.8;
 }
-.clean #stage {
+.clean #stage,
+.clean #stage.waves {
   position: fixed;
   inset: 0;
   height: 100dvh;
@@ -852,5 +853,100 @@ dialog p {
   }
   .science .range + .range {
     margin-top: 0;
+  }
+}
+#stage.shaping #sea {
+  cursor: move;
+}
+#lesson.waves {
+  grid-template-columns: 0.88fr 1.12fr;
+  padding-block: 20px;
+  gap: clamp(24px, 4vw, 64px);
+}
+#lesson.waves .choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#lesson.waves .choices button {
+  height: 70px;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px;
+}
+#shapeControls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin-top: 13px;
+}
+#shapeControls label {
+  margin: 0;
+}
+#lesson.waves #detail {
+  font-size: 14px;
+}
+#lesson.waves #lead {
+  min-height: 3em;
+}
+@media (max-width: 400px), (min-width: 761px) and (max-width: 965px) {
+  #lesson.waves #lead {
+    min-height: 4.5em;
+  }
+}
+@media (max-width: 1150px) and (min-width: 761px) {
+  nav {
+    gap: 1.9vw;
+  }
+  #stage.waves #views button {
+    padding: 0 9px;
+  }
+  #stage.waves #progress {
+    width: 10vw;
+  }
+}
+@media (max-width: 850px) and (min-width: 761px) {
+  #stage.waves #views svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  nav {
+    font-size: clamp(11px, 3.15vw, 14px);
+  }
+  #stage.waves #views button {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  #lesson.waves {
+    gap: 8px;
+    padding-top: 14px;
+  }
+  #lesson.waves .choices {
+    margin-top: 6px;
+  }
+  #lesson.waves .choices button {
+    height: 57px;
+    font-size: 12px;
+    gap: 1px;
+  }
+  #shapeControls {
+    margin-top: 9px;
+  }
+  #stage.waves {
+    height: clamp(285px, calc(100svh - 508px), 55svh);
+  }
+  #lesson.waves #lead,
+  #lesson.waves #detail {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 370px) {
+  #stage.waves #views svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #stage.waves {
+    height: max(260px, calc(100svh - var(--head)));
   }
 }

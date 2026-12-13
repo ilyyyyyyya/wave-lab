@@ -1,6 +1,6 @@
 # Foam · How waves work
 
-[Open the interactive guide](https://wave-lab-ilya.vercel.app/) or open index.html on disk in a WebGL 2 browser. Seven short experiments follow wind, swell, travel, sets, shallows, breaks and boards. The landing view is the reef. The guide runs independently of the forecast service and makes no forecast requests.
+[Open the interactive guide](https://wave-lab-ilya.vercel.app/) or open index.html on disk in a WebGL 2 browser. Eight short experiments follow wind, swell, travel, sets, shallows, breaks, wave shapes and boards. The landing view is the reef. The guide runs independently of the forecast service and makes no forecast requests.
 
 ## Explore
 
@@ -10,6 +10,7 @@
 - [Sets](https://wave-lab-ilya.vercel.app/#sets) adds two equal-amplitude swells. Drag the graph to the lull. Natural sets include more periods and directions.
 - [Shallows](https://wave-lab-ilya.vercel.app/#shallows) calculates speed, wavelength and relative height over an idealised ramp in the chart. The ocean view illustrates the corresponding change in spacing with a compressed depth transition.
 - [Breaks](https://wave-lab-ilya.vercel.app/#breaks) shows four possible shapes. Pause and move the slice along the same crest. Use the sun control to change the light. The camera button saves the current scene as a PNG. Space toggles playback, O, R and S switch views, H hides the interface, Escape restores it.
+- [Waves](https://wave-lab-ilya.vercel.app/#waves) lets you shape a roller, crumble, wall, barrel, wedge, A-frame, double-up or closeout. Drag vertically to change the nominal height and horizontally to curl the lip. W returns to Shape. Curl is a percentage of the model’s range. The presets illustrate common surf descriptions, which can overlap.
 - [Boards](https://wave-lab-ilya.vercel.app/#boards) shows four rotatable models. Each fits its viewport independently. Lengths, rails, rocker and fin configurations are examples.
 
 ## How it works
@@ -20,7 +21,7 @@ Settings, camera and controls live in main.js and view.js. guide.js holds the ch
 - Two swells of periods A and B produce an interval of AB/|A − B| between envelope maxima.
 - The depth solver uses Newton iteration on ω² = gk tanh(kh). The shoaling chart accumulates local phase and scales amplitude by the square root of the offshore to local group speed ratio, assuming conservation of energy flux along parallel rays. Linear theory stops being reliable near breaking.
 
-profile.js builds a cross-section from six connected cubic curves. A moving parameter controls the transition between an unbroken shoulder, a plunging lip and spent foam. The same curves drive the GPU mesh, spray emitters, camera and annotated section. The geometry is expressed in nominal wave heights. The 3D break has no fluid solver, surveyed seabed or prediction of a real break. ocean.js uses a procedural slope texture, animated surface displacement, directional scattering, sky reflections and an approximate shadow inside the tube. Spray and aerated water are visual effects. surf-audio.js synthesises surf locally only after sound is enabled.
+profile.js builds a cross-section from six connected cubic curves. A moving parameter controls the transition between an unbroken shoulder, a plunging lip and spent foam. The same curves drive the GPU mesh, spray emitters, camera and annotated section. The geometry is expressed in nominal wave heights. The 3D break has no fluid solver, surveyed seabed or prediction of a real break. ocean.js uses a procedural slope texture, animated surface displacement, directional scattering, sky reflections and a second camera at the sun. A depth map estimates how much water the sunlight has crossed to reach the face and spray. Light absorption is approximate. Spray and aerated water are visual effects. surf-audio.js synthesises surf locally only after sound is enabled.
 
 boards.js generates station-based hulls, rails, fins and stringers, then composites a studio shadow. travel.js overlays the illustrative storm and swell on the Blue Marble image. blue-marble.js contains the encoded JPEG, loaded only on opening Travel.
 

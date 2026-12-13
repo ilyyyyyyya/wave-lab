@@ -16,9 +16,28 @@ export function getView(s, mode, aspect, film) {
   const scale = 1 + 0.32 * narrow;
   const framing = 1 + 0.18 * smooth(2, 3.3, aspect);
   const basic = s.kind > 0;
-  const centre = basic
+  let centre = basic
     ? [0, 0, 0]
     : [-0.1 - 0.38 * narrow, 0.46 + 0.075 * narrow, 0.46];
+  if (s.shape) {
+    const z =
+      {
+        roller: -1.19,
+        wall: -0.13,
+        double: 0.94,
+        crumble: 0.22,
+        split: 0,
+        wedge: 0.13,
+        close: 0.18,
+      }[s.shape] ?? 0.46;
+    const y =
+      0.18 + 0.27 * (s.h / 3) ** 0.63 + (s.shape === "wedge" ? 0.07 : 0);
+    centre = [
+      s.shape === "barrel" ? -0.12 - 0.4 * narrow : 0,
+      y + 0.075 * narrow,
+      z,
+    ];
+  }
   function around(y, p, d, focus, fov) {
     const r = d * cos(p);
     const eye = focus[1] + d * sin(p);
@@ -33,31 +52,54 @@ export function getView(s, mode, aspect, film) {
     const row = profile(s, f, s.cut);
     const z = mix(row[30], row[6], 0.52);
     const d = Math.max(
-      2.64,
+      s.shape ? 2.58 * Math.max(1, row[31]) : 2.64,
       2.98 / aspect,
       ((row[6] - row[30]) * 1.78) / aspect,
     );
+    const middle = s.shape ? mix(row[7], row[31], 0.4) : 0.385;
     return {
-      pos: [s.cut + d, 0.385, z],
-      target: [s.cut, 0.385, z],
+      pos: [s.cut + d, middle, z],
+      target: [s.cut, middle, z],
       fov: 39,
       roll: 0,
     };
   }
   function ride() {
-    const x =
+    let x =
       f.pocket -
       mix(0.04, 0.89, smooth(0.52, 1, s.curl)) * s.peel +
       0.09 * sin(a * 2);
+    if (s.shape === "roller") x = -1.3;
+    if (s.shape === "split") x = Math.max(0, f.pocket - 0.45 * s.peel);
+    if (s.shape === "wedge") x = f.pocket;
+    if (s.shape === "close" || s.shape === "wall") x = -1.4;
     const row = profile(s, f, x),
       base = row[7];
-    const z =
+    let z =
       row[12] +
       mix(0.89, 0.47, smooth(0.52, 1, s.curl)) * f.scale +
       0.044 * sin(a * 3);
-    const y =
-      mix(base, row[31], mix(0.65, 0.394, smooth(0.52, 1, s.curl))) +
+    if (s.shape === "double") z = row[12] + 0.44 * f.scale;
+    let y =
+      mix(
+        base,
+        row[31],
+        s.shape === "double" ? 0.57 : mix(0.65, 0.394, smooth(0.52, 1, s.curl)),
+      ) +
       0.024 * sin(a * 4);
+    if (s.shape) {
+      // As the lip drops below eye level, move into the opening between
+      // the steep face and the falling sheet. A closeout has no exit.
+      const fall =
+        smooth(0.9, 0.55, (row[25] - base) / (row[31] - base)) *
+        smooth(0.03, 0.24, (row[24] - row[12]) / f.scale);
+      y = mix(y, mix(base, row[31], 0.4), fall);
+      z = mix(z, mix(row[12], row[24], 0.5), fall);
+      if (s.shape === "close") {
+        z = Math.max(z, row[24] + 0.27);
+        y = Math.max(y, base + 0.29);
+      }
+    }
     const aim = 0.12 + 0.085 * sin(a * 2) + pan;
     return {
       pos: [x, y, z],

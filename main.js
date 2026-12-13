@@ -4,7 +4,7 @@ import { getView, section } from "./view.js";
 import { drawFigure, setIntervalSeconds, travelSeconds } from "./figures.js";
 import { createBoards } from "./boards.js";
 import { createSurfAudio } from "./surf-audio.js";
-import { chapters, boards, breaks, lights } from "./guide.js";
+import { chapters, boards, breaks, waves, lights } from "./guide.js";
 import { clamp, mix, envelope, duration, TAU } from "./profile.js";
 const $ = (q) => document.querySelector(q),
   id = (s) => document.getElementById(s);
@@ -14,6 +14,8 @@ const icons = {
   reset: "M4 11a8 8 0 1 1 2 7 M4 5v6h6",
   camera: "M2 7h5l2-3h6l2 3h5v13H2Z M16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0",
   full: "M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15",
+  shape:
+    "M12 2V22 M9 5L12 2L15 5 M9 19L12 22L15 19 M2 12H22 M5 9L2 12L5 15 M19 9L22 12L19 15",
   orbit: "M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M3 18C-4 11 20 0 21 6S4 22 3 18Z",
   sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2 M12 21v2 M1 12h2 M21 12h2 M4 4l2 2 M18 18l2 2 M20 4l-2 2 M6 18l-2 2",
   ride: "M3 17Q10 4 19 7C9 8 11 22 21 17M3 21H16",
@@ -77,6 +79,7 @@ const s = {
   angle: 2.48,
   tiltBoard: -0.2,
   model: 2,
+  waveIndex: 3,
   light: 0,
   index: 1,
   kind: 0,
@@ -111,6 +114,7 @@ function range(node, name, key, min, max, step, unit) {
   const label = document.createElement("label");
   label.className = "range";
   const k = key === "second" ? "spread" : key;
+  if (key === "curl") unit = "%";
   label.innerHTML =
     '<span class="line">' +
     name +
@@ -123,6 +127,9 @@ function range(node, name, key, min, max, step, unit) {
   const sync = () => {
     let n = Number(el.value) + (key === "second" ? s.period : 0);
     if (key === "az" || key === "el") n = Math.round((n * 180) / Math.PI);
+    if (key === "curl") {
+      n = Math.round((100 * (n - min)) / (max - min));
+    }
     out.value = n.toLocaleString("en-GB", { maximumFractionDigits: 2 }) + unit;
     el.setAttribute("aria-valuetext", out.value);
     fill(el);
@@ -132,9 +139,9 @@ function range(node, name, key, min, max, step, unit) {
     sync();
     if (key === "period")
       controls.querySelectorAll("input").forEach((e) => e.sync());
-    if (key === "cut") setCut();
     dirty = true;
   };
+  if (isWaves() && ["h", "curl"].includes(key)) el.dataset.shape = key;
   el.sync = sync;
   sync();
   node.append(label);
@@ -165,6 +172,7 @@ function origin() {
     [0.53, 0.33, 6.5],
     [0.67, 0.28, 5.2],
   ][s.kind] || [0, 0, 1];
+  if (isWaves()) setup = waves[s.waveIndex].view;
   Object.assign(s, {
     yaw: setup[0],
     pitch: setup[1],
@@ -209,14 +217,17 @@ function options(which) {
     range(pop, "Sun direction", "az", -3.14, 3.14, 0.01, "°");
     range(pop, "Elevation", "el", 0.02, 1.5, 0.01, "°");
   } else {
-    range(pop, "Height scale", "h", 1.3, 5, 0.1, " m");
-    range(pop, "Curl", "curl", 0.1, 1.16, 0.01, "");
+    if (!isWaves()) {
+      range(pop, "Height scale", "h", 1.3, 5, 0.1, " m");
+      range(pop, "Curl", "curl", 0.1, 1.16, 0.01, "");
+    }
     range(pop, "Surface texture", "chop", 0.1, 2, 0.05, "");
     range(pop, "Spray", "wind", 0, 2, 0.05, "");
   }
   id(which).setAttribute("aria-expanded", "true");
   pop.hidden = false;
 }
+const isWaves = () => chapter.key === "waves";
 const isBreak = () => s.kind === 0,
   isBoard = () => s.kind === 6;
 function setCut() {
@@ -227,6 +238,18 @@ function setCut() {
 function changeView(next) {
   hidePop();
   mode = next;
+  stage.classList.toggle("shaping", mode === "shape");
+  if (isWaves()) {
+    if (mode === "shape") origin();
+    const hint = {
+      shape: chapter.detail,
+      orbit: "Drag to turn the wave. Pinch or scroll to zoom.",
+      ride: "Drag to look around from the water.",
+      slice: "Drag sideways to move the cut along the crest.",
+    }[mode];
+    id("detail").textContent = hint;
+    sea.setAttribute("aria-label", hint);
+  }
   s.section = Number(mode === "slice");
   slice.hidden = !s.section && s.kind !== 3;
   id("cutBox").hidden = !s.section;
@@ -240,7 +263,9 @@ function views() {
   if (n.hidden) return;
   for (let name of isBoard()
     ? ["Deck", "Rail", "Fins"]
-    : ["Orbit", "Ride", "Slice"]) {
+    : isWaves()
+      ? ["Shape", "Orbit", "Ride", "Slice"]
+      : ["Orbit", "Ride", "Slice"]) {
     const b = document.createElement("button");
     b.id = name.toLowerCase();
     b.innerHTML = (isBreak() ? svg(icons[b.id]) : "") + name;
@@ -262,44 +287,77 @@ function views() {
   }
 }
 function selectExample(i) {
-  const obj = isBoard() ? boards[i] : breaks[i];
+  const obj = isBoard() ? boards[i] : isWaves() ? waves[i] : breaks[i];
   if (isBoard()) s.index = i;
   else {
-    s.model = i;
+    if (isWaves()) s.waveIndex = i;
+    else s.model = i;
+    s.shape = obj.shape;
     for (let key of ["h", "width", "curl", "wind", "chop", "peel"])
       s[key] = obj[key];
   }
-  id("detail").textContent = obj.detail;
+  if (isWaves()) {
+    if (mode === "ride") shot = null;
+    if (mode === "shape") {
+      origin();
+      if (playing) s.phase = 0.418;
+    }
+    $("h1").textContent = obj.name;
+    id("lead").textContent = obj.detail;
+    syncShape();
+  } else id("detail").textContent = obj.detail;
   id("selection").textContent = isBoard()
     ? obj.length + " " + obj.name.toLowerCase()
     : "";
   if (opened === "adjust") hidePop();
   dirty = true;
 }
+function syncShape() {
+  for (const el of document.querySelectorAll("[data-shape]")) {
+    el.value = s[el.dataset.shape];
+    el.sync();
+  }
+}
 function lesson() {
   const { title, lead, detail, controls: spec } = chapter;
   $("h1").textContent = title;
-  id("lead").textContent = lead;
+  id("lead").textContent = lead || "";
   id("detail").textContent = detail || "";
   id("diagram").hidden = !spec;
   id("diagram").classList.toggle("scrub", [2, 3, 4].includes(s.kind));
   id("diagram").setAttribute("aria-label", title + " " + lead);
   id("lesson").classList.toggle("science", !!spec);
+  id("lesson").classList.toggle("waves", isWaves());
+  stage.classList.toggle("waves", isWaves());
+  id("shapeControls")?.remove();
   controls.replaceChildren();
   if (spec) {
     for (const args of spec) range(controls, ...args);
   } else {
     controls.innerHTML =
       '<div class="line"><span>' +
-      (isBoard() ? "Board shape" : "Break type") +
+      (isBoard() ? "Board shape" : isWaves() ? "Wave shape" : "Break type") +
       '</span><output id="selection"></output></div>';
-    const index = isBoard() ? s.index : s.model;
-    choice(controls, isBoard() ? boards : breaks, index, selectExample);
+    const index = isBoard() ? s.index : isWaves() ? s.waveIndex : s.model;
+    if (isWaves()) {
+      const sliders = document.createElement("div");
+      sliders.id = "shapeControls";
+      id("copy").append(sliders);
+      range(sliders, "Height", "h", 1.3, 5, 0.1, " m");
+      range(sliders, "Curl", "curl", 0.1, 1.16, 0.01, "");
+    }
+    choice(
+      controls,
+      isBoard() ? boards : isWaves() ? waves : breaks,
+      index,
+      selectExample,
+    );
     selectExample(index);
   }
 }
 function go() {
   if (clean) focus(false);
+  pointers.clear();
   const key = location.hash.slice(1);
   chapter = chapters.find((c) => c.name.toLowerCase() === key) || chapters[5];
   for (let a of $("nav").children)
@@ -307,24 +365,30 @@ function go() {
     else a.removeAttribute("aria-current");
   document.title = chapter.name + " · How waves work · Foam";
   s.kind =
-    chapter.key === "breaks"
+    chapter.key === "breaks" || isWaves()
       ? 0
       : chapter.key === "boards"
         ? 6
         : chapters.indexOf(chapter) + 1;
+  if (!isWaves()) s.shape = undefined;
+  if (isWaves()) s.phase = 0.418;
   s.clock = s.kind === 3 ? 4 : 0;
   origin();
   shot = null;
   stage.classList.toggle("board", isBoard() && !!webgl);
   sea.hidden = isBoard();
   board.hidden = !isBoard();
+  sea.setAttribute(
+    "aria-label",
+    "Drag to look around. Scroll or pinch to zoom.",
+  );
   id("top").hidden = !isBreak() || !webgl;
   id("sound").hidden = isBoard() || s.kind === 3;
   id("playback").hidden = isBoard();
   id("sun").hidden = isBoard() || s.kind === 3;
   progress.hidden = !isBreak() && s.kind !== 4 && s.kind !== 3 && s.kind !== 2;
   views();
-  changeView(isBoard() ? "custom" : "orbit");
+  changeView(isBoard() ? "custom" : isWaves() ? "shape" : "orbit");
   lesson();
   if (!reduce.matches)
     id("lesson").animate(
@@ -353,13 +417,13 @@ function reset() {
   origin();
   if (isBreak()) {
     s.phase = 0.418;
-    selectExample(s.model);
+    selectExample(isWaves() ? s.waveIndex : s.model);
     s.cut = -0.35;
     setCut();
   }
   s.clock = s.kind === 3 ? 4 : 0;
   palette(0);
-  changeView(isBoard() ? "custom" : "orbit");
+  changeView(isBoard() ? "custom" : isWaves() ? "shape" : "orbit");
 }
 function reveal() {
   document.body.classList.remove("idle");
@@ -493,7 +557,7 @@ function pinch() {
 function zoom(factor) {
   if (s.kind === 3) s.zoom = clamp(s.zoom / factor, 0.65, 1.06);
   else if (mode === "ride") s.rideFov = clamp(s.rideFov * factor, 45, 86);
-  else if (mode === "orbit")
+  else if (mode === "orbit" || mode === "shape")
     s.dist = clamp(s.dist * factor, isBreak() ? 1.6 : 1.85, 12);
   dirty = true;
 }
@@ -509,6 +573,14 @@ function move(dx, dy, sun) {
   } else if (sun) {
     s.az -= dx * 0.006;
     s.el = clamp(s.el - dy * 0.006, 0.02, 1.5);
+  } else if (mode === "shape") {
+    s.h = clamp(s.h - (6 * dy) / stage.clientHeight, 1.3, 5);
+    s.curl = clamp(
+      s.curl + (1.75 * dx) / Math.min(stage.clientWidth, 600),
+      0.1,
+      1.16,
+    );
+    syncShape();
   } else if (mode === "ride") {
     s.pan += dx * 0.005;
     s.tilt = clamp(s.tilt + dy * 0.005, -1.22, 1.22);
@@ -574,7 +646,8 @@ window.onkeydown = (e) => {
   ) {
     e.preventDefault();
     pause(playing);
-  } else if (isBreak() && !clean && ["o", "r", "s"].includes(e.key))
+  } else if (isWaves() && !clean && e.key === "w") changeView("shape");
+  else if (isBreak() && !clean && ["o", "r", "s"].includes(e.key))
     changeView({ o: "orbit", r: "ride", s: "slice" }[e.key]);
   else if (e.key.startsWith("Arrow") && e.target.matches("canvas")) {
     e.preventDefault();
@@ -703,7 +776,12 @@ function tick(now) {
   const raw = (now - (last ?? now)) / 1000;
   last = now;
   delta = clamp(raw, 0.001, 0.12);
-  const run = playing && !isBoard() && !id("about").open && !document.hidden;
+  const run =
+    playing &&
+    !(mode === "shape" && pointers.size) &&
+    !isBoard() &&
+    !id("about").open &&
+    !document.hidden;
   if (run) {
     const elapsed = delta * (s.speed / 0.65);
     if (isBreak()) s.phase = (s.phase + (delta * s.speed) / duration) % 1;
