@@ -48,7 +48,9 @@ The silent film runs for 24 seconds at 24 frames per second. The window orientat
 
 ## How it works
 
-main.js and view.js control the camera, timeline and film. guide.js holds the wave and lighting presets. lab-controls.js connects the menus to the simulation. Each preview comes from the WebGL scene. The small wave diagram uses the same curves as the water.
+main.js and view.js control the camera, timeline and film. guide.js holds the wave and lighting presets. lab-controls.js connects the menus to the simulation. Each preview comes from the WebGL scene.
+
+While Wave info is open, inspect.js draws the current section and spray on a small canvas. A fixed 4 × 4 Bayer pattern turns shading into white dots on the glass. Scrubbing back to the same moment restores the same pattern.
 
 Queen’s uses a gently sloping profile. The whitewater can run down the face without moving the entire crest or pulling the camera with it.
 

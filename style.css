@@ -485,9 +485,10 @@ input:active::-webkit-slider-thumb {
 #waveTrace {
   pointer-events: none;
   display: block;
-  min-width: 0;
-  width: 74px;
-  height: 40px;
+  width: 100%;
+  height: clamp(86px, 15dvh, 112px);
+  margin: 10px 0 0;
+  image-rendering: pixelated;
 }
 .photo {
   display: block;
@@ -626,6 +627,20 @@ input:active::-webkit-slider-thumb {
   font-weight: 410;
   line-height: 1.43;
   text-wrap: pretty;
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  #infoMenu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(254px, 1.3fr);
+    column-gap: 20px;
+    width: min(100%, 624px);
+  }
+  #waveTrace {
+    grid-area: 1 / 1 / span 3;
+    align-self: center;
+    margin: 0;
+    height: 94px;
+  }
 }
 #settingsMenu {
   width: min(100%, 344px);

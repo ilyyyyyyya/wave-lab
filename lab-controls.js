@@ -154,12 +154,12 @@ export function createDock(
     "afterend", '<small id="wavePlace"></small>',
   );
   info.insertAdjacentHTML("beforeend", `
+    <canvas aria-hidden="true" id="waveTrace"></canvas>
     <p></p>
     <div id="labWave">
       <span><small>Wave</small><span id="waveName"></span></span>
       <span><small>Direction</small><span id="waveDirection"></span></span>
       <span><small>Model height</small><span id="waveHeight"></span></span>
-      <canvas aria-hidden="true" id="waveTrace"></canvas>
     </div>`);
   const settings = id("settingsMenu");
   const compact = matchMedia(
