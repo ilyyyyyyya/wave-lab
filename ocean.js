@@ -67,7 +67,7 @@ function patterns() {
 }
 const common = `
 uniform sampler2D tex;
-uniform bool pacific;
+uniform float seaEnergy;
 uniform sampler2D band0,band1,band2,orbit0,orbit1,orbit2;
 const vec3 widths=vec3(${bands.map((b) => b.size.toFixed(2)).join(",")});
 uniform float faceScale,spilling,phase,wind,chop,cut,section,cloud,scale,exposure;
@@ -129,7 +129,7 @@ vec3 storm(vec3 d){
 }
 void main(){
  vec3 d=normalize(direction);
- if(pacific && cloud>1.){
+ if(cloud>1.){
    gl_FragColor=vec4(grade(storm(d)),1.);
    return;
  }
@@ -184,15 +184,9 @@ varying float sheetDepth;
 varying vec2 coord;
 varying vec3 smoothN;
 varying vec3 seaCoord;
-vec3 train(vec2 dir,vec2 x,float wavelength,float height,float angle){
- float k=tau/wavelength;
- float a=k*dot(dir,x)-angle;
- return vec3(dir.x*cos(a)*.46,sin(a),dir.y*cos(a)*.46)*height;
-}
 void main(){
  float x=position.x;
  float q=position.y;
- float a=phase*tau;
  bubbles=vec2(0.);
  sheetDepth=0.;
  vec2 cp=curve(row(x),q);
@@ -223,12 +217,12 @@ void main(){
  lengthwise-=2.*sheet*max(0.,lengthwise-2.28)*(1.-smoothstep(5.1,6.,u));
  coord=vec2(x,lengthwise);
  vec2 flow=coord/10.+vec2(0.,-phase);
- float dist=smoothstep(1.45,5.,abs(z));
+ float dist;
  vec2 sea=P.xz;
  seaCoord=vec3(sea,0.);
- vec3 sw=vec3(0.),micro=vec3(0.);
- if(pacific){
-   // Taper the sea into the moving bowl, leaving the landing and cut exact.
+ vec3 sw;
+ {
+   // Taper the sea into the breaker, leaving the landing and cut exact.
    float outer=max(smoothstep(2.15,5.,abs(x)),
                    max(1.-smoothstep(.0,.89,q),smoothstep(5.04,5.97,q)));
    float detail=1.-smoothstep(4.35,7.,max(abs(x),abs(z)));
@@ -240,13 +234,6 @@ void main(){
    sw=vec3(dxz.x/34.,lift,dxz.y/34.)*vec3(1.14,1.,1.14);
    dist=outer*(1.-smoothstep(6.,18.,max(abs(x),abs(z))));
    seaCoord.z=outer;
- }else{
- sw=train(vec2(.34,.94),sea,4.85,.067,a*2.)+
-         train(vec2(-.22,.98),sea,2.13,.038,a*3.)+
-         train(vec2(.85,-.53),sea,1.13,.016,a*5.);
- micro=train(vec2(-.36,.93),sea,.65,.009,a*8.)+
-           train(vec2(.45,.89),sea,.36,.004,a*11.)+
-           train(vec2(.66,-.75),sea,.28,.003,a*13.);
  }
  float wrinkle=noiseAt(flow*3.)-.5;
  float rough=noiseAt(flow*9.+.1*wrinkle)-.5;
@@ -287,13 +274,13 @@ void main(){
    white=broken*smoothstep(toe-.5,toe+.46,q)*(1.-smoothstep(4.81,5.26,q));
  }
  float crestBump=(wrinkle*.037+rough*.017+grit*.006)*chop;
- if(pacific) crestBump*=1.-.91*seaCoord.z;
+  crestBump*=1.-.91*seaCoord.z;
  float bump=crestBump+surge+lip*(rough*.038+grit*.021)+(abs(rough)*.042+grit*.022+wrinkle*.115)*white*mix(1.,.25,spilling);
  // Finer transverse ripples ride up the face and stretch over the crest.
  float sheetMask=smoothstep(1.,2.2,q)*(1.-smoothstep(5.1,5.8,q))*sheet;
  float ribs=noiseAt(flow*vec2(13.,1.7)+.024*wrinkle)-.5;
  bump+=sheetMask*ribs*(.018+.056*lip);
- if(pacific){
+ {
    // Wind ruffles the face, stretching the shorter crests as it steepens.
    vec2 along=vec2(x,lengthwise*.54)-vec2(0.,phase*widths.y);
    float relief=textureLod(band1,along/widths.y,0.).r-.5;
@@ -304,7 +291,7 @@ void main(){
    bump+=onFace*(.014*rough+.016*relief)*white;
  }
  float fade=section>.5?1.-smoothstep(cut-.18,cut,x):1.;
- P+=fade*(vec3(0.,bump,.52*bump+.23*surge)+smoothN*(sheetMask*.023*ribs)+sw*dist+micro*chop*(1.-smoothstep(.93,1.46,q)));
+ P+=fade*(vec3(0.,bump,.52*bump+.23*surge)+smoothN*(sheetMask*.023*ribs)+sw*dist*seaEnergy);
  surf=vec4(k*smoothstep(.0,.44,q)*(1.-smoothstep(5.35,6.,q)),lip,white,q);
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
@@ -336,7 +323,7 @@ void main(){
  float dist=length(cameraPosition-P);
  float k=surf.x,lip=surf.y,white=surf.z;
  vec2 p=coord*.1+vec2(0.,-phase);
- if(pacific){
+ {
    vec2 warp=texture(tex,coord*vec2(.12,.087)-vec2(0.,phase)).rg-.5;
    p.x+=.006*warp.x+.0017*warp.y;
    p.y+=.016*warp.x;
@@ -358,7 +345,7 @@ void main(){
  vec3 N=normalize(cross(dFdx(P),dFdy(P)));
  // A mirrored camera reverses screen-space derivatives. Face the geometric
  // normal towards the eye before blending in the upward ocean normal.
- if(pacific && dot(N,v)<0.)N=-N;
+ if(dot(N,v)<0.)N=-N;
  vec3 S=normalize(smoothN);
  if(dot(S,N)<0.)S=-S;
  float planar=smoothstep(.12,.82,abs(N.y));
@@ -369,7 +356,7 @@ void main(){
  ripple*=vec2(1.12, .61+.61*planar);
  ripple+=sheetMask*(vec2(.24,.074)*(strands.gb-.5)+vec2(.18,.082)*(capillary.gb-.5));
  float cap=0.,wake=0.,lift=0.;
- if(pacific){
+ {
    // Sample the undisturbed coordinates. Slopes now follow the actual
    // displacement, including where the mesh thins out near the horizon.
    vec2 uv=seaCoord.xy/widths.x,uv1=seaCoord.xy/widths.y;
@@ -377,21 +364,21 @@ void main(){
    vec4 chopField=texture(band1,uv1)-.5;
    vec4 small=texture(band2,seaCoord.xy/widths.z)-.5;
    float openSea=seaCoord.z;
-   vec2 slope=(swell.gb+chop*(chopField.gb+small.gb))/.85;
-   float squeeze=(swell.a+.81*chop*chopField.a)/.86;
+   vec2 slope=seaEnergy*(swell.gb+chop*(chopField.gb+small.gb))/.85;
+   float squeeze=seaEnergy*(swell.a+.81*chop*chopField.a)/.86;
    vec3 windN=normalize(vec3(-slope.x,max(.44,1.-squeeze),-slope.y));
    N=normalize(mix(N,windN,.96*openSea));
    vec2 faceUV=vec2(coord.x,coord.y*.54)/widths.y-vec2(0.,phase);
    vec2 detail=(texture(band1,faceUV).gb-.5)*vec2(1.,.58)
               +(texture(band2,faceUV*6.).gb-.5)*vec2(.67,.59);
-   ripple=mix(ripple,1.08*ripple+detail*(1.14-.63*sheetMask),1.-openSea);
+   ripple=mix(ripple,1.08*ripple+seaEnergy*detail*(1.14-.63*sheetMask),1.-openSea);
    ripple*=1.-.2*openSea;
    float facingWind=-slope.y-.22*slope.x;
    float envelope=smoothstep(.32,.95,openSea);
    cap=envelope*smoothstep(.34,.59,squeeze+.25*facingWind);
    vec2 history=(texture(orbit0,uv).ba-.5)+chop*(.81*(texture(orbit1,uv1).ba-.5)
                 +.36*(texture(orbit2,seaCoord.xy/widths.z).ba-.5));
-   vec2 residue=smoothstep(vec2(.28),vec2(.48),history);
+   vec2 residue=smoothstep(vec2(.28),vec2(.48),seaEnergy*history);
    wake=envelope*max(residue.x,.53*residue.y);
    lift=openSea*max(0.,swell.r*2.+squeeze*.71);
  }
@@ -399,7 +386,7 @@ void main(){
  if(dot(N,v)<0.)N=-N;
  vec3 R=reflect(-v,N);
  float fresnel=.025+.92*pow(1.-sat(dot(N,v)),4.6);
- if(pacific){
+ {
    float far=smoothstep(6.,24.,dist);
    fresnel=mix(fresnel,.27+.41*sat(R.y+.25),.69*far);
  }
@@ -410,7 +397,7 @@ void main(){
  float transmission=pow(height,1.78)*(.63+.46*back+.19*light);
  float veins=.4*(a.r-.5)+.51*(b.r-.5)+.2*(c.r-.5);
  float scattering=sat(transmission*(.86+.47*veins)+.028*light);
- if(pacific) scattering*=.68;
+  scattering*=.68;
  float through=0.;
  vec3 q=sunSpace(P);
  // Filter the transmitted light, so a single far blocker cannot
@@ -444,7 +431,7 @@ void main(){
  refl=mix(refl,interior,inside*.91);
  // The falling sheet shades the reflected sky across the trough.
  refl=mix(refl,deep+.15*crest,shade*.58*(1.-smoothstep(.08,.54,P.y)));
- if(pacific){
+ {
    float facingSky=smoothstep(-.24,.39,R.y);
    vec2 mirrored=R.xz/(max(.0,R.y)+.24)*.097+vec2(.14,.38);
    float skylight=smoothstep(.24,.72,noiseAt(mirrored));
@@ -465,7 +452,7 @@ void main(){
  vec3 behind=mix(deep+crest*.24,skyLow,sat(.34+refracted.y*.72+.24*back));
  vec3 glass=mix(crest*.51,behind,transmitted)*(.65+.42*through);
  col=mix(col,glass,.75*rimMask*(1.-.65*white));
- if(pacific){
+ {
    // Forward scattering where a short light path crosses a crest.
    float forward=smoothstep(.08,.94,dot(-v,sun));
    float thin=smoothstep(.31,1.17,height)*(.33+.67*through);
@@ -531,7 +518,7 @@ void main(){
  foam=max(foam,rim*.41*smoothstep(.07,.55,white+lip*.45));
  foam=max(foam,lace*.055*smoothstep(.13,.88,k));
  foam*=smoothstep(0.,.18,surf.w)*(1.-smoothstep(5.8,6.,surf.w));
- if(pacific){
+ {
    vec2 current=seaCoord.xy*.63+vec2(.0,-phase*2.);
    float pocket=turbulence(current+.13*noiseAt(current*2.5));
    float foamLines=1.-smoothstep(.018,.085,abs(pocket-.56));
@@ -559,9 +546,9 @@ void main(){
  vec3 foamCol=mix(skyLow,beam,.34+.39*light)*(.68+.4*light+.21*veins+.44*(foamGrain-.5)+.35*(dots-.5)+.11*(d.x-.5));
  foamCol*=mix(vec3(1.),vec3(.58,.71,.83),shade);
  col=mix(col,foamCol*(1.-.3*inside),sat(foam*1.08));
- vec3 haze=pacific && cloud>1.?skyLow*.82+beam*.26*pow(sat(dot(-v,sun)),24.):skyLow;
+ vec3 haze=cloud>1.?skyLow*.82+beam*.26*pow(sat(dot(-v,sun)),24.):skyLow;
  float mist=.048*max(0.,dist-2.7);
- if(pacific)mist+=.051*max(0.,dist-8.);
+ mist+=.051*max(0.,dist-8.);
  col=mix(col,haze,1.-exp(-mist));
  gl_FragColor=vec4(grade(col),1.);
 }`;
@@ -581,7 +568,7 @@ void main(){
  float draw=smoothstep(.23,.84,meta.x)*(1.-smoothstep(.06,.42,meta.y));
  float rand=noiseAt(vec2(.93*x,-phase*3.));
  float len=(.06+.12*rand)*draw;
- if(pacific)len*=1.48;
+ len*=1.48;
  vec2 jet=tip+dir*t*len;
  jet.y-=t*t*len*.62;
  jet.x+=.01*t*sin(28.*x+phase*tau*12.);
@@ -606,7 +593,7 @@ void main(){
  float edge=.15*spine+.23*strands+.39*fine+.23*dots;
  float threads=smoothstep(.38,.71,edge-t*.48)*(1.-t);
  gl_FragColor=vec4(lightEdge.rgb*(.78+.44*fine),lightEdge.a*threads*(.17+.51*strands));
- if(pacific)gl_FragColor.a*=2.7;
+ gl_FragColor.a*=2.7;
 }`;
 const droplets =
   sectionCurve +
@@ -633,23 +620,20 @@ void main(){
    alpha=meta.y*(.04+.13*wind)*(1.-age);
    size=.002+.025*r;
  }else if(v<.45){
-   p=curve(i,pacific?4.87+.21*r:4.71+.48*r);
+   p=curve(i,4.87+.21*r);
    float gust=.75+.29*sin(5.*x+phase*tau*6.)+.18*cos(12.*x+phase*tau*17.);
    float plume=smoothstep(.33,.65,r);
    float volume=smoothstep(.32,.86,meta.x)*(1.-.6*meta.y);
    alpha=volume*.28*(1.-age)*wind;
    size=mix(.001+.006*g,.035+.29*age*r,plume);
    alpha*=mix(1.84,.45,plume);
-   if(pacific){
+   {
      float gustSpeed=wind*(.65+.39*gust);
      p.x-=age*(.43+.51*g)*gustSpeed;
      p.y+=.003+age*(.35+.41*r)*gustSpeed-.83*age*age;
      p.y+=.08*age*sin(x*8.+phase*tau*5.);
      alpha*=1.38*(1.-.71*age);
      size*=.63+.21*g;
-   }else{
-     p.x+=-.012-.46*age*wind*(1.+g)*gust;
-     p.y+=.01+age*(.46+.49*r)*wind*gust-.67*age*age+.16*sin(8.*x+phase*tau*9.)*age;
    }
  }else if(v<.67){
    p=pt(i,12);
@@ -658,7 +642,7 @@ void main(){
    p.y-=.28*age+age*age*.75;
    alpha=power*(.48+.78*exp(-age*11.))*(1.-meta.y)*(1.-smoothstep(.25,.76,age));
    size=.001+.007*r+.022*exp(-age*13.);
-   if(pacific){
+   {
      p.y-=.011+.018*g;
      alpha*=1.15;
      size+=.013*r*r*(1.-age);
@@ -688,7 +672,7 @@ void main(){
    p.y-=age*plume*.68*g;
    size=mix(size,.061+.41*age*(1.-.55*g),plume);
    alpha*=mix(1.,.92+.51*sin(12.*x+phase*tau*10.),plume);
-   if(pacific){
+   {
      // After the last impact the older spill tumbles close to the water.
      float blast=hit.z*(1.-.53*hit.w);
      float burst=.33+.67*blast;
@@ -708,7 +692,7 @@ void main(){
  float direct=exp(-1.58*thickness(sunSpace(world)));
  vec3 mist=mix(mix(deep,skyLow,.72),beam,.52+.47*light);
  mist*=mix(vec3(.63,.74,.87),vec3(1.13),direct);
- if(pacific)mist=mix(mist,skyLow*.91+beam*.22*light,.48)*(.84+.19*r);
+ mist=mix(mist,skyLow*.91+beam*.22*light,.48)*(.84+.19*r);
  tint=vec4(mist*(.9+.19*r)*exposure,fade*alpha);
  grain=g;
  if(tint.a<.001||clip.w<.15)gl_Position=vec4(2.,2.,2.,1.);
@@ -734,7 +718,7 @@ export function ocean(canvas) {
   );
   landings.minFilter = landings.magFilter = T.LinearFilter;
   const uniforms = {
-    pacific: { value: false },
+    seaEnergy: { value: 1 },
     band0: { value: null }, band1: { value: null }, band2: { value: null },
     orbit0: { value: null }, orbit1: { value: null }, orbit2: { value: null },
     landings: { value: landings },
@@ -841,7 +825,7 @@ export function ocean(canvas) {
   uniforms.lightSpace = { value: new T.Matrix4() };
   let lastLight = "";
   let last = "";
-  let updateTiles;
+  const updateTiles = makeOceanTiles(renderer, uniforms);
   return function draw(s, view, w, h) {
     if (canvas.width !== w || canvas.height !== h)
       renderer.setSize(w, h, false);
@@ -875,11 +859,9 @@ export function ocean(canvas) {
     uniforms.spilling.value = spilling ? 1 : 0;
     uniforms.faceScale.value = (s.h / 3) ** 0.63;
     uniforms.px.value = h;
-    uniforms.pacific.value = s.shape === "bowl";
-    if (uniforms.pacific.value) {
-      updateTiles ??= makeOceanTiles(renderer, uniforms);
-      updateTiles(s.phase);
-    }
+    // Reduce the swell and whitecaps around smaller waves.
+    uniforms.seaEnergy.value = Math.min(1, 0.18 + 0.82 * s.referenceHeight / 4.35);
+    updateTiles(s.phase, s.referenceHeight);
     drops.visible = !s.section;
     fringe.visible = drops.visible && !spilling;
     const key = [hash, s.sun, s.section, s.cut, s.chop].join();

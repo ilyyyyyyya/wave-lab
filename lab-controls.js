@@ -180,12 +180,6 @@ export function createDock(
     [s.yaw, s.pitch, s.dist] = positions()[i];
     view("orbit");
   });
-  const resume = id("resumeWave");
-  resume.onclick = () => {
-    pause(false);
-    syncPlay();
-    id("sea").focus({ preventScroll: true });
-  };
   const playback = document.createElement("button");
   playback.className = "panelAction";
   playback.onclick = () => {
@@ -193,7 +187,6 @@ export function createDock(
     syncPlay();
   };
   function syncPlay() {
-    resume.hidden = playing();
     playback.innerHTML = playing()
       ? icon("pause") + "Pause"
       : icon("play") + "Play";

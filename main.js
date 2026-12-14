@@ -12,6 +12,7 @@ document.querySelectorAll("[data-icon]").forEach((button) => {
 });
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const stage = id("stage"),
+  startHint = id("startHint"),
   sea = id("sea"),
   slice = id("sectionOverlay"),
   progress = id("progress");
@@ -40,6 +41,7 @@ function palette(i) {
   dirty = true;
 }
 function pause(value) {
+  if (!value && film === null) startHint.hidden = true;
   playing = !value;
   dirty = true;
 }
@@ -72,6 +74,7 @@ for (const button of id("views").children)
 function selectExample(i) {
   const w = waves[i];
   s.waveIndex = i;
+  s.referenceHeight = w.h;
   s.right = !!w.right;
   for (const key of ["shape", "h", "width", "curl", "wind", "chop", "peel"])
     s[key] = w[key];
@@ -304,11 +307,20 @@ document.addEventListener("pointerdown", (e) => {
   if (!id("filmResult").hidden && !id("filmResult").contains(e.target))
     dismissFilm();
 });
+function startMotion() {
+  pause(false);
+  dock.syncPlay();
+}
+startHint.onclick = () => {
+  startMotion();
+  sea.focus({ preventScroll: true });
+};
 sea.onpointerdown = (e) => {
   if (film !== null) {
     focus(false);
     return;
   }
+  if (!startHint.hidden) startMotion();
   sea.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
 };
@@ -453,7 +465,10 @@ function tick(now) {
       (run ? Math.sqrt(quality) : 1);
     draw(Math.round(w * ratio), Math.round(h * ratio));
     if (!clean) dock.draw();
-    if (!id("loading").hidden) id("loading").hidden = true;
+    if (!id("loading").hidden) {
+      id("loading").hidden = true;
+      startHint.hidden = playing;
+    }
   }
   requestAnimationFrame(tick);
 }

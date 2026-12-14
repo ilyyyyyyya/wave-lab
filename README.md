@@ -13,7 +13,7 @@ Lovis Odin’s [Cloud Lab](https://cloud-lab-lovis.vercel.app/) inspired the cam
 - **Breaks** shows five locations. Choosing a break restores its camera, light and wave settings.
 - **Lighting** lets you see the current wave under seven different skies.
 - **Wave info** shows a live cross-section, the direction from a surfer’s point of view and the height setting in the model. The text describes the real break.
-- **Settings** brings together camera angles, speed, playback, height, curl, texture and spray. Reset wave restores the four wave controls. With Reduce Motion enabled, tap **Play wave** to start.
+- **Settings** brings together camera angles, speed, playback, height, curl, texture and spray. Reset wave restores the four wave controls. With Reduce Motion enabled, tap the centre of the screen to start. A manual pause holds the frame while you look around.
 - On a phone, open **Settings** to switch between Orbit, Ride and Slice. On a larger screen you can switch at the top.
 - In Orbit, drag to turn and scroll or pinch to zoom. In Ride, look around from water level. In Slice, drag sideways to move the cut along the crest. The O, R and S keys switch between these views.
 - Drag along the thin white line at the bottom to move through the wave or the film.

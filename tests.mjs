@@ -24,11 +24,11 @@ import {
 import { breaks, waves, lights } from "./guide.js";
 import { bands, spectrum } from "./spectrum.js";
 
-test("Mavericks repeats 448 distinct modes across tile edges and time", () => {
+test("The ocean repeats 448 distinct modes across tile edges and time", () => {
   assert.equal(bands.reduce((n, band) => n + band.count, 0), 448);
   for (const band of bands) {
-    const modes = spectrum(band);
-    assert.deepEqual(modes, spectrum(band));
+    const modes = spectrum(band, 4.35);
+    assert.deepEqual(modes, spectrum(band, 4.35));
     assert.equal(modes.length, band.count);
     const vectors = new Set(modes.map(({ x, z }) => [x, z].join()));
     assert.equal(vectors.size, band.count);
@@ -40,21 +40,22 @@ test("Mavericks repeats 448 distinct modes across tile edges and time", () => {
   }
 });
 
-test("Mavericks preserves RMS slope and rounds dispersion to whole cycles", () => {
-  const height = waves.find((wave) => wave.name === "Mavericks").h;
+test("Every break preserves RMS slope and rounds dispersion to whole cycles", () => {
   const tensionOverDensity = 0.000074; // m³/s²
-  for (const band of bands) {
-    let variance = 0;
-    for (const { x, z, k, amplitude, turns } of spectrum(band)) {
-      assert.equal(k, (TAU * Math.hypot(x, z)) / band.size);
-      assert.ok(amplitude > 0);
-      const q = k / height;
-      const omega = Math.sqrt(G * q + tensionOverDensity * q ** 3);
-      assert.ok(Math.abs(turns - (omega * duration) / TAU) <= 0.5);
-      variance += (amplitude * k) ** 2 / 2;
+  for (const { h: height } of waves) {
+    for (const band of bands) {
+      let variance = 0;
+      for (const { x, z, k, amplitude, turns } of spectrum(band, height)) {
+        assert.equal(k, (TAU * Math.hypot(x, z)) / band.size);
+        assert.ok(amplitude > 0);
+        const q = k / height;
+        const omega = Math.sqrt(G * q + tensionOverDensity * q ** 3);
+        assert.ok(Math.abs(turns - (omega * duration) / TAU) <= 0.5);
+        variance += (amplitude * k) ** 2 / 2;
+      }
+      const relativeError = Math.abs(Math.sqrt(variance) / band.slope - 1);
+      assert.ok(relativeError <= band.count * Number.EPSILON);
     }
-    const relativeError = Math.abs(Math.sqrt(variance) / band.slope - 1);
-    assert.ok(relativeError <= band.count * Number.EPSILON);
   }
 });
 

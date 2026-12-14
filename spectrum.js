@@ -8,7 +8,7 @@ export const bands = [
   { size: 4.2, count: 144, slope: 0.109, angle: -0.62, spread: 0.65 },
   { size: 0.67, count: 144, slope: 0.079, angle: -1.99, spread: 0.92 },
 ];
-export function spectrum({ size, count, slope, angle, spread }) {
+export function spectrum({ size, count, slope, angle, spread }, height) {
   let seed = Math.round(size * 1931);
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const modes = [];
@@ -30,7 +30,7 @@ export function spectrum({ size, count, slope, angle, spread }) {
     }
     used.add(key);
     const k = (TAU * Math.hypot(x, z)) / size;
-    const perMetre = k / 4.35;
+    const perMetre = k / height;
     const omega = Math.sqrt(perMetre * (9.81 + 0.000074 * perMetre ** 2));
     // Whole cycles make the field seamless at the scrubber boundary.
     const turns = Math.max(1, Math.round((duration * omega) / TAU));
@@ -88,17 +88,8 @@ export function makeOceanTiles(renderer, uniforms) {
   );
   const camera = new T.Camera();
   const tiles = bands.map((band, i) => {
-    const { count, size } = band;
+    const { count } = band;
     const data = new Float32Array(12 * count);
-    spectrum(band).forEach(({ x, z, phase, turns, amplitude, k }, j) => {
-      const length = Math.hypot(x, z);
-      data.set([x, z, phase, turns], j * 4);
-      data.set([x / length, z / length, amplitude / size, amplitude * k],
-        (j + count) * 4);
-      const a = (TAU * turns * 0.17) / duration;
-      data.set([Math.cos(a), Math.cos(2.7*a), Math.sin(a), Math.sin(2.7*a)],
-        (j + 2 * count) * 4);
-    });
     const modes = new T.DataTexture(data, count, 3, T.RGBAFormat, T.FloatType);
     modes.needsUpdate = true;
     const target = new T.WebGLRenderTarget(96, 96, {
@@ -108,10 +99,28 @@ export function makeOceanTiles(renderer, uniforms) {
     });
     uniforms["band" + i].value = target.textures[0];
     uniforms["orbit" + i].value = target.textures[1];
-    return { modes, count, target };
+    return { modes, count, target, band };
   });
-  let last;
-  return (phase) => {
+  let last, reference;
+  return (phase, height) => {
+    if (height !== reference) {
+      reference = height;
+      last = undefined;
+      for (const { modes, count, band } of tiles) {
+        const { size } = band;
+        const data = modes.image.data;
+        spectrum(band, height).forEach(({ x, z, phase, turns, amplitude, k }, j) => {
+          const length = Math.hypot(x, z);
+          data.set([x, z, phase, turns], j * 4);
+          data.set([x / length, z / length, amplitude / size, amplitude * k],
+            (j + count) * 4);
+          const a = (TAU * turns * 0.17) / duration;
+          data.set([Math.cos(a), Math.cos(2.7*a), Math.sin(a), Math.sin(2.7*a)],
+            (j + 2 * count) * 4);
+        });
+        modes.needsUpdate = true;
+      }
+    }
     const t = phase % 1;
     if (t === last) return;
     last = settings.time.value = t;

@@ -9,6 +9,7 @@ import Refresh from "@hugeicons/core-free-icons/RefreshIcon";
 import Replay from "@hugeicons/core-free-icons/ReplayIcon";
 import Saturn from "@hugeicons/core-free-icons/SaturnIcon";
 import SlidersHorizontal from "@hugeicons/core-free-icons/SlidersHorizontalIcon";
+import Tap from "@hugeicons/core-free-icons/Tap01Icon";
 import Tsunami from "@hugeicons/core-free-icons/TsunamiIcon";
 
 const controls = {
@@ -16,6 +17,7 @@ const controls = {
   ride: Tsunami,
   slice: Layers01,
   info: InformationCircle,
+  tap: Tap,
   settings: SlidersHorizontal,
   chevron: ArrowUp01,
   close: Cancel01,
