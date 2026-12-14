@@ -73,7 +73,7 @@ export function createDock(
       btn.className = "labTool";
       btn.title = label;
       btn.setAttribute("aria-label", label);
-      btn.innerHTML = icon(key) + "<span>" + label + "</span>";
+      btn.innerHTML = icon(key);
     } else {
       btn.className = "labPicker";
       btn.innerHTML =

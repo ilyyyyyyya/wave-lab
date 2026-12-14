@@ -419,6 +419,14 @@ input:active::-webkit-slider-thumb {
 #labDock button[aria-expanded="true"] {
   background: #ffffff29;
 }
+#labDock .labTool {
+  flex: 0 0 48px;
+  padding: 0;
+}
+#labDock .labTool svg {
+  width: 20px;
+  height: 20px;
+}
 #labDock .labPicker {
   padding: 5px 12px 5px 5px;
   gap: 11px;
@@ -803,10 +811,6 @@ input:active::-webkit-slider-thumb {
 @media (max-width: 620px) {
   #labDock .labTool {
     height: 44px;
-  }
-  #labDock .labTool svg {
-    width: 19px;
-    height: 19px;
   }
   #labDock .labPicker {
     width: 150px;
