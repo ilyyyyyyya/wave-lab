@@ -6,17 +6,26 @@ Orbit a breaking wave, cut through its crest or ride inside the barrel. Wave Lab
 
 Lovis Odin’s [Cloud Lab](https://cloud-lab-lovis.vercel.app/) inspired the camera controls, visual menus and cutaway view. [Explore the original Cloud Lab source](https://github.com/lovisdotio/cloud-lab).
 
-[![Pipeline curling over a hollow barrel in Wave Lab](preview.jpg)](https://wavelab.ilyyya.com/)
+[![Pipeline in Orbit with a dotted cross-section of the barrel in Wave info](preview.jpg)](https://wavelab.ilyyya.com/#pipeline)
 
-## Explore
+## Try this first
 
-- **Breaks** shows five locations. Choosing a break restores its camera, light and wave settings.
-- **Lighting** lets you see the current wave under seven different skies.
-- **Wave info** shows a live cross-section, the direction from a surfer’s point of view and the height setting in the model. The text describes the real break.
-- **Settings** brings together camera angles, speed, playback, height, curl, texture and spray. Reset wave restores the four wave controls. With Reduce Motion enabled, tap the centre of the screen to start. A manual pause holds the frame while you look around.
-- On a phone, open **Settings** to switch between Orbit, Ride and Slice. On a larger screen you can switch at the top.
-- In Orbit, drag to turn and scroll or pinch to zoom. In Ride, look around from water level. In Slice, drag sideways to move the cut along the crest. The O, R and S keys switch between these views.
-- Drag along the thin white line at the bottom to move through the wave or the film.
+Open [Queen’s](https://wavelab.ilyyya.com/#queens) and watch the top of the wave crumble down the face. Now open [Pipeline](https://wavelab.ilyyya.com/#pipeline). The top pitches forward and a tunnel opens underneath. Choose **Slice** and drag sideways to see where the tunnel closes.
+
+On a phone, tap the sliders icon to find the three views. On a larger screen they sit at the top.
+
+| View | What to do | Key |
+| --- | --- | --- |
+| Orbit | Drag to turn the wave. Scroll or pinch to zoom. | `O` |
+| Ride | Look around from water level. Scroll or pinch to change your field of view. | `R` |
+| Slice | Drag sideways to move the cut along the crest. | `S` |
+
+- Choose a location in **Breaks** to load its camera, light and wave settings.
+- **Lighting** offers seven skies. Hold the right mouse button and drag over the water to move the sun.
+- **Wave info** (ⓘ) shows the current wave in cross-section. The note describes the real break. The height below it is the simulation setting.
+- Open **Settings** to change the camera, pause or slow down the wave, or adjust height, curl, texture and spray. **Reset wave** restores those four controls.
+
+Press the space bar with the wave in focus to pause or resume. Drag along the white line at the bottom to move through the wave or film. With Reduce Motion enabled, tap the centre of the screen to start.
 
 ## Five breaks in Wave Lab
 
@@ -24,11 +33,11 @@ Each scene illustrates one way the place can break. The camera follows a short s
 
 | Break | What to watch | Reference |
 | --- | --- | --- |
-| Queen’s, Waikīkī | Foam spills down a gentle right while the face stays open. | [University of Hawaiʻi Sea Grant, table 1, row 1a](https://repository.library.noaa.gov/view/noaa/36614/noaa_36614_DS1.pdf#page=8) |
-| Uluwatu, Bali | Outside Corner opens into a long, steep left. | [Surfers of Bali on the different sections](https://balicams.com/camera/uluwatu) |
-| Pipeline, Oʻahu | A thick lip pitches clear of the face, forming a barrel. | [University of Hawaiʻi Sea Grant, table 1, row 7b](https://repository.library.noaa.gov/view/noaa/36614/noaa_36614_DS1.pdf#page=8) |
-| Mavericks, California | A concentrated peak rises over the reef and bowls to the right. | [NOAA seabed survey](https://sanctuaries.noaa.gov/news/press/2007/pr041607_items.html) and [Surfline on the bowls](https://www.surfline.com/surf-news/mechanics-of-mavericks-california-big-wave-xl-wave-break/46358) |
-| Jaws, Peʻahi, Maui | The centre breaks first, then both shoulders peel away. | [Caldwell and Aucan on focusing, page 2](https://www.waveworkshop.org/conferences/2004/Papers/K1.pdf#page=2) and [Peʻahi break guide](https://www.surf-forecast.com/breaks/Jaws) |
+| [Queen’s](https://wavelab.ilyyya.com/#queens), Waikīkī | Foam spills down a gentle right while the face stays open. | [University of Hawaiʻi Sea Grant, table 1, row 1a](https://repository.library.noaa.gov/view/noaa/36614/noaa_36614_DS1.pdf#page=8) |
+| [Uluwatu](https://wavelab.ilyyya.com/#uluwatu), Bali | Outside Corner opens into a long, steep left. | [Surfers of Bali on the different sections](https://balicams.com/camera/uluwatu) |
+| [Pipeline](https://wavelab.ilyyya.com/#pipeline), Oʻahu | A thick lip pitches clear of the face, forming a barrel. | [University of Hawaiʻi Sea Grant, table 1, row 7b](https://repository.library.noaa.gov/view/noaa/36614/noaa_36614_DS1.pdf#page=8) |
+| [Mavericks](https://wavelab.ilyyya.com/#mavericks), California | A concentrated peak rises over the reef and bowls to the right. | [NOAA seabed survey](https://sanctuaries.noaa.gov/news/press/2007/pr041607_items.html) and [Surfline on the bowls](https://www.surfline.com/surf-news/mechanics-of-mavericks-california-big-wave-xl-wave-break/46358) |
+| [Jaws](https://wavelab.ilyyya.com/#jaws), Peʻahi, Maui | The centre breaks first, then both shoulders peel away. | [Caldwell and Aucan on focusing, page 2](https://www.waveworkshop.org/conferences/2004/Papers/K1.pdf#page=2) and [Peʻahi break guide](https://www.surf-forecast.com/breaks/Jaws) |
 
 The Hawaiʻi field notes describe individual waves. The model uses them to distinguish spilling and plunging. A location can produce different shapes on different days.
 
