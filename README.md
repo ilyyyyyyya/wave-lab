@@ -31,6 +31,12 @@ Each scene illustrates one way the place can break. The camera follows a short s
 
 The Hawaiʻi field notes describe individual waves. The model uses them to distinguish spilling and plunging. A location can produce different shapes on different days.
 
+### Mavericks
+
+[Open Mavericks](https://wavelab.ilyyya.com/#mavericks) and try Waterline under Motion. The incoming swell, crossing wind waves and short ripples travel at different speeds. The Storm light shines through the lip. The other four breaks keep their original water.
+
+The design of [nanameru-dev’s Ocean](https://github.com/nanameru-dev/ocean-waves-cpp) inspired the three scales of water, whitecaps and backlighting. Wave Lab uses its own WebGL 2 implementation. In `spectrum.js`, 448 wave components fill three repeating patches. Each uses a whole number of cycles in space and time so the animation loops. Each frame reconstructs compression now and at two earlier instants to leave fading foam behind the steepest crests. The central breaker still follows the same cross-section as Slice. The spectrum and lighting are artistic choices.
+
 ## Save a film
 
 Select Film, then Download. The browser renders all three shots from the beginning. Keep the tab open while the film saves. Cancel or Escape returns to your wave. If the browser blocks the automatic download, use the download link.

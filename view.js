@@ -42,6 +42,10 @@ export function getView(s, mode, aspect, film) {
       centre[0] +=
         portrait *
         (0.58 * clamp(f.pocket, -0.55, 1) - (s.shape === "bowl" ? 0.12 : 0.5));
+    if (s.shape === "bowl") {
+      centre[0] += portrait * (0.53 + 0.21 * f.pocket);
+      centre[2] -= 0.4 * portrait;
+    }
   }
   function around(y, p, d, focus, fov) {
     const r = d * cos(p);

@@ -27,12 +27,16 @@ let mode = "orbit",
 const s = { phase: 0.418, exposure: 1, speed: 0.65 };
 function palette(i) {
   s.light = i;
-  const [, ...v] = lights[i];
+  const [light, ...v] = lights[i];
   ["deep", "crest", "skyLow", "skyHigh", "beam", "az", "el", "cloud"].forEach(
     (k, j) =>
       (s[k] =
         j < 5 ? v[j].match(/../g).map((x) => parseInt(x, 16) / 255) : v[j]),
   );
+  if (s.shape === "bowl" && light === "Storm") {
+    s.az = -1.27;
+    s.el = 0.175;
+  }
   dirty = true;
 }
 function pause(value) {
@@ -455,7 +459,9 @@ const dock = createDock(id("waveTypes"), s, {
 const webgl = sea.getContext("webgl2", { antialias: true });
 const render = webgl && ocean(sea);
 if (webgl) {
-  selectExample(2);
+  const name = location.hash.slice(1).toLowerCase();
+  const preset = waves.findIndex((w) => w.name.toLowerCase().replace("’", "") === name);
+  selectExample(preset < 0 ? 2 : preset);
   changeView("orbit");
   dock.sync();
   requestAnimationFrame(tick);

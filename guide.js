@@ -179,7 +179,7 @@ export const waves = [
     wind: 1.32,
     chop: 1.16,
     peel: 0.85,
-    view: [0.73, 0.18, 4.7],
+    view: [0.94, 0.133, 5.38],
     detail:
       "Pillar Point, California. The reef focuses the swell into a steep bowl that peels to the right.",
     icon: "M2 23Q15 24 22 17Q27 11 23 5C42 2 38 22 62 23M15 23Q26 23 28 15",
