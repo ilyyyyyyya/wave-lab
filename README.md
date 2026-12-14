@@ -2,11 +2,11 @@
 
 Orbit a breaking wave, cut through its crest or ride inside the barrel. Wave Lab is an interactive WebGL 2 ocean simulator from [Foam](https://foam.ilyyya.com/).
 
-**[Open Wave Lab](https://wave-lab-ilya.vercel.app/)**
+**[Open Wave Lab](https://wavelab.ilyyya.com/)**
 
 Lovis Odin’s [Cloud Lab](https://cloud-lab-lovis.vercel.app/) inspired the camera controls, visual menus and cutaway view. [Explore the original Cloud Lab source](https://github.com/lovisdotio/cloud-lab).
 
-[![Pipeline curling over a hollow barrel in Wave Lab](preview.jpg)](https://wave-lab-ilya.vercel.app/)
+[![Pipeline curling over a hollow barrel in Wave Lab](preview.jpg)](https://wavelab.ilyyya.com/)
 
 ## Explore
 
