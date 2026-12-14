@@ -7,18 +7,14 @@ import Play from "@hugeicons/core-free-icons/PlayIcon";
 import Refresh from "@hugeicons/core-free-icons/RefreshIcon";
 import Replay from "@hugeicons/core-free-icons/ReplayIcon";
 import Saturn from "@hugeicons/core-free-icons/SaturnIcon";
-import SearchVisual from "@hugeicons/core-free-icons/SearchVisualIcon";
 import SlidersHorizontal from "@hugeicons/core-free-icons/SlidersHorizontalIcon";
 import Tsunami from "@hugeicons/core-free-icons/TsunamiIcon";
-import Wind from "@hugeicons/core-free-icons/WindIcon";
 
 const controls = {
   orbit: Saturn,
   ride: Tsunami,
   slice: Layers01,
-  motion: Wind,
-  inspect: SearchVisual,
-  adjust: SlidersHorizontal,
+  settings: SlidersHorizontal,
   chevron: ArrowUp01,
   close: Cancel01,
   play: Play,

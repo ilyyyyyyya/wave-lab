@@ -12,8 +12,8 @@ Lovis Odin’s [Cloud Lab](https://cloud-lab-lovis.vercel.app/) inspired the cam
 
 - **Breaks** shows five locations. Choosing a break restores its camera, light and wave settings.
 - **Lighting** lets you see the current wave under seven different skies.
-- **Motion** offers four camera positions, playback speed and pause. Space also pauses playback.
-- **Inspect** follows a cross-section through the moving wave. **Adjust** changes the height scale, curl, surface texture and spray. Reset wave restores the four settings for this break.
+- **Settings** brings together camera angles, speed, playback, height, curl, texture and spray. Reset wave restores the four wave controls. With Reduce Motion enabled, tap **Play wave** to start.
+- On a phone, open **Settings** to switch between Orbit, Ride and Slice. On a larger screen you can switch at the top.
 - In Orbit, drag to turn and scroll or pinch to zoom. In Ride, look around from water level. In Slice, drag sideways to move the cut along the crest. The O, R and S keys switch between these views.
 - Drag along the thin white line at the bottom to move through the wave or the film.
 
@@ -39,7 +39,7 @@ The silent film runs for 24 seconds at 24 frames per second. The window orientat
 
 ## How it works
 
-main.js and view.js control the camera, timeline and film. guide.js holds the wave and lighting presets. lab-controls.js connects the menus to the simulation. Each preview comes from the WebGL scene. inspect.js draws the cross-section from the same curves as the water.
+main.js and view.js control the camera, timeline and film. guide.js holds the wave and lighting presets. lab-controls.js connects the menus to the simulation. Each preview comes from the WebGL scene. The small wave diagram uses the same curves as the water.
 
 Queen’s uses a gently sloping profile. The whitewater can run down the face without moving the entire crest or pulling the camera with it.
 

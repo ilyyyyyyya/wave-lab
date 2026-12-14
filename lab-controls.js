@@ -1,8 +1,9 @@
 import { icon } from "./icons.js";
-import { drawSection, drawTrace } from "./inspect.js";
+import { drawTrace } from "./inspect.js";
 import { waves, lights } from "./guide.js";
 
-const cameras = ["Shoulder", "Overhead", "Waterline", "Ride"];
+const cameras = ["Shoulder", "Overhead", "Waterline"];
+const cameraColumns = 4; // The final column in each set is the Ride view.
 const adjustments = [
   ["h", "Height scale", 1.3, 5, 0.1, " m"],
   ["curl", "Curl", 0.1, 1.16, 0.01, "%"],
@@ -12,17 +13,14 @@ const adjustments = [
 const panels = {
   break: "Breaks",
   light: "Lighting",
-  motion: "Motion",
-  inspect: "Inspect",
-  adjust: "Adjust",
+  settings: "Settings",
 };
 const defaultLight = waves.map((w) =>
   lights.findIndex(([name]) => name === w.weather),
 );
 const id = (name) => document.getElementById(name);
 
-// The wave and camera sheets use one row per light. The camera sheet has four
-// consecutive columns for each break, in the order above.
+// The wave and camera sheets use one row per light.
 function preview(el, column, light, count = waves.length) {
   el.style.backgroundPosition =
     (100 * column) / (count - 1) +
@@ -61,7 +59,6 @@ export function createDock(
         panel.querySelector('[aria-pressed="true"], input') ||
         panel.querySelector("button")
       ).focus();
-    if (key === "inspect") draw();
   }
   const dock = document.createElement("div");
   dock.id = "labDock";
@@ -72,7 +69,7 @@ export function createDock(
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", key + "Menu");
     btn.onclick = (e) => toggle(key, e.detail === 0);
-    if (key !== "break" && key !== "light") {
+    if (key === "settings") {
       btn.className = "labTool";
       btn.title = label;
       btn.setAttribute("aria-label", label);
@@ -135,7 +132,7 @@ export function createDock(
       b.onclick = () => {
         action(i);
         sync();
-        if (key !== "motion") close(true);
+        close(true);
       };
       grid.append(b);
       return b;
@@ -156,15 +153,31 @@ export function createDock(
       d = base[2];
     return [base, [0.12, 1.26, d * 1.48], [0.27, 0.015, d * 0.93]];
   }
-  const shots = gallery("motion", cameras, (i) => {
-    if (i === 3) {
-      Object.assign(s, { pan: 0, tilt: 0, rideFov: 67 });
-      view("ride");
-    } else {
-      [s.yaw, s.pitch, s.dist] = positions()[i];
-      view("orbit");
-    }
+  const settings = id("settingsMenu");
+  const compact = matchMedia(
+    "(max-width: 760px), (max-height: 520px) and (pointer: coarse)",
+  );
+  const views = id("views");
+  function placeViews() {
+    close();
+    if (compact.matches) settings.querySelector(".panelTitle").after(views);
+    else id("film").before(views);
+  }
+  compact.addEventListener("change", placeViews);
+  placeViews();
+  views.addEventListener("click", (event) => {
+    if (compact.matches && event.target.closest("button")) close(true);
   });
+  const shots = gallery("settings", cameras, (i) => {
+    [s.yaw, s.pitch, s.dist] = positions()[i];
+    view("orbit");
+  });
+  const resume = id("resumeWave");
+  resume.onclick = () => {
+    pause(false);
+    syncPlay();
+    id("sea").focus({ preventScroll: true });
+  };
   const playback = document.createElement("button");
   playback.className = "panelAction";
   playback.onclick = () => {
@@ -172,12 +185,13 @@ export function createDock(
     syncPlay();
   };
   function syncPlay() {
+    resume.hidden = playing();
     playback.innerHTML = playing()
       ? icon("pause") + "Pause"
       : icon("play") + "Play";
   }
   const inputs = [];
-  function slider(panel, [key, name, min, max, step, unit], factor = 1) {
+  function slider([key, name, min, max, step, unit], factor = 1) {
     const row = document.createElement("label");
     row.className = "labRange";
     row.innerHTML =
@@ -207,28 +221,23 @@ export function createDock(
       el.value = s[key] / factor;
       syncValue();
     });
-    id(panel + "Menu").append(row);
+    settings.append(row);
   }
-  slider("motion", ["speed", "Speed", 0.25, 2, 0.05, "×"], 0.65);
-  id("motionMenu").append(playback);
-  for (const a of adjustments) slider("adjust", a);
-  id("adjustMenu").insertAdjacentHTML(
+  slider(["speed", "Speed", 0.25, 2, 0.05, "×"], 0.65);
+  for (const a of adjustments) slider(a);
+  settings.insertAdjacentHTML(
     "beforeend",
-    '<button id="labReset" class="panelAction">' +
+    '<div class="settingsActions"><button id="labReset" class="panelAction">' +
       icon("reset") +
-      "Reset wave</button>",
+      "Reset wave</button></div>",
   );
+  settings.querySelector(".settingsActions").prepend(playback);
   id("labReset").onclick = () => {
     for (const [key] of adjustments) s[key] = waves[s.waveIndex][key];
     sync();
     redraw();
   };
-  id("inspectMenu").insertAdjacentHTML(
-    "beforeend",
-    '<canvas id="inspectPlot" role="img"></canvas><p id="labDetail"></p><small>Illustrative model. Conditions vary.</small>',
-  );
-  const trace = id("waveTrace"),
-    plot = id("inspectPlot");
+  const trace = id("waveTrace");
   function sync() {
     const { waveIndex: w, light: l } = s;
     const wave = waves[w];
@@ -243,11 +252,6 @@ export function createDock(
       else preview(btn.firstElementChild, w, idx);
     }
     id("waveName").textContent = wave.type;
-    id("labDetail").textContent = wave.detail;
-    plot.setAttribute(
-      "aria-label",
-      wave.name + " wave profile showing the crest, face and trough",
-    );
     breaks.forEach((b, i) => {
       b.setAttribute("aria-pressed", i === w);
       preview(b.firstElementChild, i, defaultLight[i]);
@@ -256,21 +260,18 @@ export function createDock(
       b.setAttribute("aria-pressed", i === l);
       preview(b.firstElementChild, w, i);
     });
-    const active =
-      mode() === "ride"
-        ? 3
-        : mode() === "orbit"
-          ? positions().findIndex(
-              ([y, p, d]) => s.yaw === y && s.pitch === p && s.dist === d,
-            )
-          : -1;
+    const active = mode() === "orbit"
+      ? positions().findIndex(
+          ([y, p, d]) => s.yaw === y && s.pitch === p && s.dist === d,
+        )
+      : -1;
     shots.forEach((b, i) => {
       b.setAttribute("aria-pressed", i === active);
       preview(
         b.firstElementChild,
-        w * cameras.length + i,
+        w * cameraColumns + i,
         l,
-        waves.length * cameras.length,
+        waves.length * cameraColumns,
       );
     });
     syncPlay();
@@ -278,7 +279,6 @@ export function createDock(
   }
   function draw() {
     drawTrace(trace, s);
-    if (opened === "inspect") drawSection(plot, s);
   }
   return { close, sync, draw, syncPlay };
 }

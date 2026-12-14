@@ -241,6 +241,23 @@ id("replay").onclick = () => {
   id("replay").hidden = true;
 };
 id("exit").onclick = () => focus(false);
+// An interrupted touch must not leave the timeline in a permanent drag.
+let scrubbing = false;
+progress.onpointerdown = () => (scrubbing = true);
+function endScrub() {
+  scrubbing = false;
+}
+window.addEventListener("pointerup", endScrub);
+window.addEventListener("pointercancel", endScrub);
+window.addEventListener("blur", endScrub);
+function refreshPage() {
+  endScrub();
+  pointers.clear();
+  last = undefined;
+  dirty = true;
+}
+window.addEventListener("pageshow", refreshPage);
+document.addEventListener("visibilitychange", refreshPage);
 progress.oninput = () => {
   if (film !== null) {
     seekFilm(Math.min(filmLength - 0.24, filmLength * Number(progress.value)));
@@ -407,7 +424,7 @@ function tick(now) {
     return;
   }
   delta = clamp(raw, 0.001, 0.12);
-  const run = playing && !progress.matches(":active") && !document.hidden;
+  const run = playing && !scrubbing && !document.hidden;
   if (run) {
     s.phase = (s.phase + (delta * s.speed) / duration) % 1;
     if (film !== null) {
