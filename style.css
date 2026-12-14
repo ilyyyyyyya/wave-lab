@@ -64,7 +64,8 @@ button:active {
   outline: 2px solid #fff7d6;
   outline-offset: 2px;
 }
-button svg {
+button svg,
+#foamChat svg {
   display: block;
   width: 20px;
   height: 20px;
@@ -114,6 +115,7 @@ button svg {
   justify-content: space-between;
 }
 #film,
+#foamChat,
 #labBrand a,
 #waveTypes {
   pointer-events: auto;
@@ -123,12 +125,32 @@ button svg {
   align-items: center;
   min-height: 44px;
 }
+#foamChat,
 #film {
   height: 46px;
   padding: 0 18px 0 15px;
   border-radius: 40px;
   gap: 7px;
   font-weight: 480;
+}
+#foamChat {
+  margin-left: auto;
+  margin-right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 13px;
+  white-space: nowrap;
+}
+#foamChat > svg {
+  width: 23px;
+  height: 23px;
+}
+#foamChat span svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  margin-left: -3px;
 }
 #film svg {
   width: 18px;
@@ -333,6 +355,7 @@ input:active::-webkit-slider-thumb {
   white-space: nowrap;
 }
 #film,
+#foamChat,
 #views,
 #labDock,
 .labPanel,
@@ -657,6 +680,7 @@ input:active::-webkit-slider-thumb {
     color: white;
   }
   #film:hover,
+  #foamChat:hover,
   #player button:hover {
     background-color: rgb(10 25 42 / 55%);
   }
@@ -665,6 +689,13 @@ input:active::-webkit-slider-thumb {
   }
 }
 @media (max-width: 960px) {
+  #foamChat {
+    aspect-ratio: 1;
+    padding: 0;
+  }
+  #foamChat span {
+    display: none;
+  }
   #labWave {
     display: none;
   }
@@ -690,8 +721,11 @@ input:active::-webkit-slider-thumb {
   #labBrand span {
     font-size: 10px;
   }
+  #foamChat,
   #film {
     height: 42px;
+  }
+  #film {
     font-size: 13px;
     padding: 0 15px 0 12px;
     gap: 6px;
@@ -847,6 +881,7 @@ input:active::-webkit-slider-thumb {
     font-size: 9px;
     letter-spacing: 0.13em;
   }
+  #foamChat,
   #film {
     height: 40px;
   }

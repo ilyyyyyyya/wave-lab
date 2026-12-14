@@ -1,5 +1,7 @@
 import ArrowUp01 from "@hugeicons/core-free-icons/ArrowUp01Icon";
+import ArrowUpRight01 from "@hugeicons/core-free-icons/ArrowUpRight01Icon";
 import Cancel01 from "@hugeicons/core-free-icons/Cancel01Icon";
+import ChatGpt from "@hugeicons/core-free-icons/ChatGptIcon";
 import Download01 from "@hugeicons/core-free-icons/Download01Icon";
 import Layers01 from "@hugeicons/core-free-icons/Layers01Icon";
 import Pause from "@hugeicons/core-free-icons/PauseIcon";
@@ -13,6 +15,8 @@ import Tsunami from "@hugeicons/core-free-icons/TsunamiIcon";
 import Wind from "@hugeicons/core-free-icons/WindIcon";
 
 const controls = {
+  chat: ChatGpt,
+  external: ArrowUpRight01,
   orbit: Saturn,
   ride: Tsunami,
   slice: Layers01,
