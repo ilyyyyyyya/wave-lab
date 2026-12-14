@@ -54,6 +54,7 @@ export function createDock(
     id(key + "Toggle").setAttribute("aria-expanded", "true");
     sync();
     panel.hidden = false;
+    if (key === "info") draw();
     panel.scrollTop = 0;
     if (keyboard)
       (
@@ -84,12 +85,6 @@ export function createDock(
         icon("chevron");
     }
     dock.append(btn);
-    if (key === "light") {
-      dock.insertAdjacentHTML(
-        "beforeend",
-        '<div id="labWave"><span><small>Wave</small><span id="waveName"></span></span><canvas aria-hidden="true" id="waveTrace"></canvas></div>',
-      );
-    }
     const panel = document.createElement("section");
     panel.id = key + "Menu";
     panel.className = "labPanel";
@@ -155,7 +150,17 @@ export function createDock(
     return [base, [0.12, 1.26, d * 1.48], [0.27, 0.015, d * 0.93]];
   }
   const info = id("infoMenu");
-  info.insertAdjacentHTML("beforeend", "<div></div><p></p>");
+  info.querySelector(".panelTitle span").insertAdjacentHTML(
+    "afterend", '<small id="wavePlace"></small>',
+  );
+  info.insertAdjacentHTML("beforeend", `
+    <p></p>
+    <div id="labWave">
+      <span><small>Wave</small><span id="waveName"></span></span>
+      <span><small>Direction</small><span id="waveDirection"></span></span>
+      <span><small>Model height</small><span id="waveHeight"></span></span>
+      <canvas aria-hidden="true" id="waveTrace"></canvas>
+    </div>`);
   const settings = id("settingsMenu");
   const compact = matchMedia(
     "(max-width: 760px), (max-height: 520px) and (pointer: coarse)",
@@ -255,8 +260,11 @@ export function createDock(
       else preview(btn.firstElementChild, w, idx);
     }
     id("waveName").textContent = wave.type;
+    id("waveDirection").textContent = wave.shape === "split"
+      ? "Both" : wave.right ? "Right" : "Left";
+    id("waveHeight").textContent = s.h + " m";
     info.querySelector(".panelTitle span").textContent = wave.name;
-    info.querySelector(".panelTitle + div").textContent = wave.place;
+    id("wavePlace").textContent = wave.place;
     info.querySelector("p").textContent = wave.detail;
     breaks.forEach((b, i) => {
       b.setAttribute("aria-pressed", i === w);
@@ -284,7 +292,7 @@ export function createDock(
     for (const update of inputs) update();
   }
   function draw() {
-    drawTrace(trace, s);
+    if (opened === "info") drawTrace(trace, s);
   }
   return { close, sync, draw, syncPlay };
 }

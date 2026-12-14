@@ -133,7 +133,7 @@ export const waves = [
     peel: 1.12,
     view: [0.63, 0.13, 3.42],
     place: "Waikīkī, Oʻahu",
-    detail: "The crest spills slowly, leaving a long, gentle slope ahead of the foam.",
+    detail: "At waist to head height, Queen’s gives longboarders time to walk to the nose. The crest spills slowly, leaving a gentle slope ahead of the foam.",
     icon: "M2 23C15 23 20 8 30 8Q36 8 37 12L40 11L42 15L45 14Q50 23 62 23 M28 12l4 1 2 3 4 1",
   },
   {
@@ -149,7 +149,7 @@ export const waves = [
     peel: 1.72,
     view: [0.99, 0.085, 3.72],
     place: "Outside Corner, Bali",
-    detail: "After a steep drop, a wall of water stretches left along the reef.",
+    detail: "Outside Corner starts breaking when waves reach two or three times a surfer’s height. The wall can run for hundreds of metres along the reef.",
     icon: "M2 23C12 22 16 5 30 5L42 5Q36 10 39 17T62 23",
   },
   {
@@ -165,7 +165,7 @@ export const waves = [
     peel: 1.06,
     view: [1.12, 0.062, 3.12],
     place: "North Shore, Oʻahu",
-    detail: "Over the shallow reef, the lip curls around a pocket of air to form a barrel.",
+    detail: "On a good day, the face can be 2.5 to 6 m tall. The shallow reef makes the lip pitch so far forward that a tunnel opens underneath.",
     icon: breaks[2].icon,
   },
   {
@@ -182,7 +182,7 @@ export const waves = [
     peel: 0.85,
     view: [0.94, 0.133, 5.38],
     place: "Pillar Point, California",
-    detail: "A ridge on the seabed gathers the swell into a steep bowl that peels right.",
+    detail: "A ridge on the seabed bends the swell into a steep bowl. When the winter storms line up, the face can stand over 6 m tall.",
     icon: "M2 23Q15 24 22 17Q27 11 23 5C42 2 38 22 62 23M15 23Q26 23 28 15",
   },
   {
@@ -199,7 +199,7 @@ export const waves = [
     peel: 0.84,
     view: [0.16, 0.135, 6.08],
     place: "Peʻahi, Maui",
-    detail: "The wave breaks at the peak first, then peels away in both directions.",
+    detail: "Winter swells can build into waves as tall as 20 m here. Watch the peak split into two, giving surfers a choice of left or right.",
     icon: "M1 23Q12 23 20 14T32 7Q38 7 44 14T63 23M20 22Q29 8 32 8Q35 8 44 22",
   },
 ];

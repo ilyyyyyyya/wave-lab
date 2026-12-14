@@ -12,7 +12,7 @@ Lovis Odin’s [Cloud Lab](https://cloud-lab-lovis.vercel.app/) inspired the cam
 
 - **Breaks** shows five locations. Choosing a break restores its camera, light and wave settings.
 - **Lighting** lets you see the current wave under seven different skies.
-- **Wave info** gives you the location and one detail to watch for as the wave breaks.
+- **Wave info** shows a live cross-section, the direction from a surfer’s point of view and the height setting in the model. The text describes the real break.
 - **Settings** brings together camera angles, speed, playback, height, curl, texture and spray. Reset wave restores the four wave controls. With Reduce Motion enabled, tap **Play wave** to start.
 - On a phone, open **Settings** to switch between Orbit, Ride and Slice. On a larger screen you can switch at the top.
 - In Orbit, drag to turn and scroll or pinch to zoom. In Ride, look around from water level. In Slice, drag sideways to move the cut along the crest. The O, R and S keys switch between these views.
@@ -31,6 +31,8 @@ Each scene illustrates one way the place can break. The camera follows a short s
 | Jaws, Peʻahi, Maui | The centre breaks first, then both shoulders peel away. | [Caldwell and Aucan on focusing, page 2](https://www.waveworkshop.org/conferences/2004/Papers/K1.pdf#page=2) and [Peʻahi break guide](https://www.surf-forecast.com/breaks/Jaws) |
 
 The Hawaiʻi field notes describe individual waves. The model uses them to distinguish spilling and plunging. A location can produce different shapes on different days.
+
+The real-world size notes use local descriptions of [Queen’s](https://www.hawaiiansouthshore.com/blogs/waves-of-the-south-shore-series/surf-guide-series-queens-hawaii) and [Outside Corner](https://www.surfline.com/surf-news/spot-check-uluwatu/25739). Surfline gives preferred face heights of 8 to 20 ft at [Pipeline](https://www.surfline.com/surf-news/mechanics-how-pipeline-breaks-oahu-surf/40481) and over 20 ft at [Mavericks](https://www.surfline.com/surf-news/mechanics-of-mavericks-california-big-wave-xl-wave-break/46358), rounded to metres here. [NASA’s account of Jaws](https://science.nasa.gov/earth/earth-observatory/mauis-iconic-waves-149818/) describes an extreme of about 20 m.
 
 ### Mavericks
 

@@ -1,6 +1,6 @@
 import { envelope, profile, sample, surfaceHeight } from "./profile.js";
 
-// Show the current cross-section in the dock.
+// The live profile in Wave info follows the same cut as Slice.
 export function drawTrace(canvas, s) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
