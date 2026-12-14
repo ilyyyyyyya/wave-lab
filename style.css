@@ -599,6 +599,24 @@ input:active::-webkit-slider-thumb {
 #bottom:has(.labPanel:not([hidden])) #resumeWave {
   display: none;
 }
+#infoMenu {
+  padding: 18px 20px 20px;
+  width: min(100%, 320px);
+}
+#infoMenu .panelTitle {
+  margin-bottom: 4px;
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+#infoMenu .panelTitle + div {
+  color: #fffc;
+}
+#infoMenu p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
 #settingsMenu {
   width: min(100%, 344px);
 }
@@ -813,6 +831,7 @@ input:active::-webkit-slider-thumb {
 @media (max-width: 620px) {
   #labDock .labTool {
     height: 44px;
+    flex-basis: 44px;
   }
   #labDock .labPicker {
     width: 150px;

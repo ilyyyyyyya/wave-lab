@@ -13,6 +13,7 @@ const adjustments = [
 const panels = {
   break: "Breaks",
   light: "Lighting",
+  info: "Wave info",
   settings: "Settings",
 };
 const defaultLight = waves.map((w) =>
@@ -69,7 +70,7 @@ export function createDock(
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", key + "Menu");
     btn.onclick = (e) => toggle(key, e.detail === 0);
-    if (key === "settings") {
+    if (key === "settings" || key === "info") {
       btn.className = "labTool";
       btn.title = label;
       btn.setAttribute("aria-label", label);
@@ -95,9 +96,9 @@ export function createDock(
     panel.hidden = true;
     panel.setAttribute("aria-label", label);
     panel.innerHTML =
-      '<div class="panelTitle">' +
+      '<div class="panelTitle"><span>' +
       label +
-      '<button aria-label="Close ' +
+      '</span><button aria-label="Close ' +
       label.toLowerCase() +
       '">' +
       icon("close") +
@@ -126,7 +127,7 @@ export function createDock(
         );
         b.setAttribute(
           "aria-description",
-          waves[i].weather + ". " + waves[i].detail,
+          waves[i].place + ". " + waves[i].weather + ". " + waves[i].detail,
         );
       }
       b.onclick = () => {
@@ -153,6 +154,8 @@ export function createDock(
       d = base[2];
     return [base, [0.12, 1.26, d * 1.48], [0.27, 0.015, d * 0.93]];
   }
+  const info = id("infoMenu");
+  info.insertAdjacentHTML("beforeend", "<div></div><p></p>");
   const settings = id("settingsMenu");
   const compact = matchMedia(
     "(max-width: 760px), (max-height: 520px) and (pointer: coarse)",
@@ -252,6 +255,9 @@ export function createDock(
       else preview(btn.firstElementChild, w, idx);
     }
     id("waveName").textContent = wave.type;
+    info.querySelector(".panelTitle span").textContent = wave.name;
+    info.querySelector(".panelTitle + div").textContent = wave.place;
+    info.querySelector("p").textContent = wave.detail;
     breaks.forEach((b, i) => {
       b.setAttribute("aria-pressed", i === w);
       preview(b.firstElementChild, i, defaultLight[i]);
