@@ -371,16 +371,6 @@ function draw(w, h, instant = false) {
     ],
   };
   render(state, shot, w, h);
-  // Use dark ink against a bright sky and white above a water-facing camera.
-  if (!clean) {
-    const sky =
-      mode === "slice" ||
-      (mode === "ride"
-        ? s.tilt > -0.24 &&
-          (s.curl < 0.8 || s.shape === "crumble" || s.shape === "wall")
-        : s.pitch < 0.26);
-    id("top").classList.toggle("ink", sky && s.light !== 2 && s.light !== 3);
-  }
   if (s.section) {
     if (slice.width !== w || slice.height !== h) {
       slice.width = w;

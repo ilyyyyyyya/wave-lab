@@ -232,12 +232,6 @@ input:active::-webkit-slider-thumb {
   font-size: 14px;
   font-weight: 510;
   z-index: 12;
-  color: white;
-  background: #071925dc;
-  border: 1px solid #ffffff42;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 5px 24px #0002;
 }
 #saving {
   position: absolute;
@@ -318,13 +312,8 @@ input:active::-webkit-slider-thumb {
   --mark: clamp(24px, 2.25vw, 34px);
   display: flex;
   align-items: center;
-  gap: 15px;
-}
-#top.ink {
-  color: #0f1a27;
-}
-#top.ink #labBrand img {
-  filter: brightness(0);
+  gap: 5px;
+  color: #fff;
 }
 #labBrand img {
   display: block;
@@ -333,12 +322,12 @@ input:active::-webkit-slider-thumb {
   filter: brightness(0) invert(1);
 }
 #labBrand span {
-  /* Align the capitals with the round letters below the f ascender. */
-  padding-top: calc(var(--mark) * 0.22);
+  /* Keep the label beside the top of the wordmark as the logo scales. */
+  transform: translateY(calc(var(--mark) * -0.4));
   text-box: trim-both cap alphabetic;
   text-transform: uppercase;
-  letter-spacing: 0.19em;
-  font-weight: 500;
+  letter-spacing: 0.16em;
+  font-weight: 570;
   font-size: 11px;
   line-height: 1.25;
   white-space: nowrap;
@@ -347,13 +336,25 @@ input:active::-webkit-slider-thumb {
 #views,
 #labDock,
 .labPanel,
-#player button {
-  border: 1px solid #ffffff30;
-  background: rgba(17, 20, 28, 0.75);
-  -webkit-backdrop-filter: blur(22px) saturate(1.15);
-  backdrop-filter: blur(22px) saturate(1.15);
+#player button,
+#saving,
+#filmResult {
+  --frost: blur(26px) saturate(1.28) brightness(0.84);
   color: #fff;
+  border: 1px solid #ffffff38;
+  border-top-color: #ffffff61;
+  background-color: rgb(10 25 42 / 42%);
+  background-image: linear-gradient(165deg, #ffffff12, #ffffff03 68%);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
 }
+.labPanel,
+#saving,
+#filmResult {
+  background-color: rgb(8 23 39 / 59%);
+  box-shadow: 0 6px 26px #0002;
+}
+
 #views {
   pointer-events: auto;
   bottom: auto;
@@ -392,7 +393,7 @@ input:active::-webkit-slider-thumb {
 #waveTypes small {
   margin: 0;
   display: block;
-  color: #ffffffb8;
+  color: #ffffffd4;
   font-size: 12px;
   font-weight: 420;
 }
@@ -497,10 +498,8 @@ input:active::-webkit-slider-thumb {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   color-scheme: dark;
-  background-color: #11141def;
   border-radius: 19px;
   font-size: 13px;
-  box-shadow: 0 6px 26px #0002;
 }
 .panelTitle {
   display: flex;
@@ -669,14 +668,12 @@ input:active::-webkit-slider-thumb {
     box-shadow: 0 0 0 4px #ffffff0f;
     color: white;
   }
-  #film:hover {
-    background-color: rgba(17, 20, 28, 0.9);
+  #film:hover,
+  #player button:hover {
+    background-color: rgb(10 25 42 / 55%);
   }
   #film:hover svg {
     transform: scale(1.1);
-  }
-  #player button:hover {
-    background: #0c2136bb;
   }
 }
 @media (max-width: 960px) {
@@ -700,7 +697,7 @@ input:active::-webkit-slider-thumb {
   }
   #labBrand {
     --mark: 24px;
-    gap: 11px;
+    gap: 4px;
   }
   #labBrand span {
     font-size: 10px;
@@ -887,7 +884,7 @@ input:active::-webkit-slider-thumb {
     display: none;
   }
 }
-@media (max-height: 520px) and (max-width: 540px) and (orientation: landscape) {
+@media (max-height: 520px) and (max-width: 450px) and (orientation: landscape) {
   #labBrand span {
     display: none;
   }
