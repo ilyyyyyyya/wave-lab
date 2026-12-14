@@ -143,7 +143,7 @@ button svg {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  padding: 4px;
+  padding: 5px;
 }
 input[type="range"] {
   --fill: white;
@@ -341,8 +341,6 @@ input:active::-webkit-slider-thumb {
 #filmResult {
   --frost: blur(26px) saturate(1.28) brightness(0.84);
   color: #fff;
-  border: 1px solid #ffffff38;
-  border-top-color: #ffffff61;
   background-color: rgb(10 25 42 / 42%);
   background-image: linear-gradient(165deg, #ffffff12, #ffffff03 68%);
   -webkit-backdrop-filter: var(--frost);
@@ -403,7 +401,7 @@ input:active::-webkit-slider-thumb {
 }
 #labDock {
   display: flex;
-  padding: 5px;
+  padding: 6px;
   align-items: center;
   gap: 3px;
   border-radius: 19px;
@@ -417,8 +415,7 @@ input:active::-webkit-slider-thumb {
   gap: 8px;
 }
 #labDock button[aria-expanded="true"] {
-  background: #ffffff14;
-  box-shadow: inset 0 0 0 1.5px #fff7df;
+  background: #ffffff29;
 }
 #labDock .labPicker {
   padding: 5px 12px 5px 5px;
@@ -453,7 +450,6 @@ input:active::-webkit-slider-thumb {
   gap: 12px;
   margin: 0 4px;
   height: 30px;
-  border-inline: 1px solid #ffffff2b;
 }
 #waveTrace,
 #inspectPlot {
@@ -473,7 +469,6 @@ input:active::-webkit-slider-thumb {
   border-radius: 8px;
   position: relative;
   aspect-ratio: 16/9;
-  box-shadow: inset 0 0 0 1px #ffffff0c;
 }
 #lightToggle .photo {
   background-image: url(lighting-previews.webp);
@@ -563,10 +558,6 @@ input:active::-webkit-slider-thumb {
   gap: 3px;
   padding: 8px 2px 0;
 }
-.labGrid button[aria-pressed="true"] .photo {
-  outline: 1.7px solid white;
-  outline-offset: 1.5px;
-}
 .labGrid button[aria-pressed="true"] .photo::after {
   content: "";
   width: 7px;
@@ -587,9 +578,7 @@ input:active::-webkit-slider-thumb {
 #motionMenu .labGrid {
   grid-template-columns: repeat(2, 1fr);
   gap: 9px;
-  border-bottom: 1px solid #ffffff20;
-  padding-bottom: 16px;
-  margin-bottom: 9px;
+  margin-bottom: 16px;
 }
 #motionMenu .photo {
   background-image: url(motion-previews.webp);
@@ -658,14 +647,13 @@ input:active::-webkit-slider-thumb {
 }
 @media (hover: hover) {
   #views button:not(.on):hover,
-  #labDock button:hover,
+  #labDock button[aria-expanded="false"]:hover,
   #waveTypes .panelTitle button:hover,
   #waveTypes .panelAction:hover {
     background: #ffffff17;
   }
   #waveTypes .labGrid button:hover {
     background: #ffffff0f;
-    box-shadow: 0 0 0 4px #ffffff0f;
     color: white;
   }
   #film:hover,
@@ -777,7 +765,7 @@ input:active::-webkit-slider-thumb {
   }
   #labDock {
     gap: 1px;
-    padding: 4px;
+    padding: 5px;
     border-radius: 16px;
   }
   #labDock .labTool {
