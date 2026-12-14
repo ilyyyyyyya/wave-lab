@@ -1,6 +1,7 @@
 import ArrowUp01 from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import Cancel01 from "@hugeicons/core-free-icons/Cancel01Icon";
 import Download01 from "@hugeicons/core-free-icons/Download01Icon";
+import InformationCircle from "@hugeicons/core-free-icons/InformationCircleIcon";
 import Layers01 from "@hugeicons/core-free-icons/Layers01Icon";
 import Pause from "@hugeicons/core-free-icons/PauseIcon";
 import Play from "@hugeicons/core-free-icons/PlayIcon";
@@ -14,6 +15,7 @@ const controls = {
   orbit: Saturn,
   ride: Tsunami,
   slice: Layers01,
+  info: InformationCircle,
   settings: SlidersHorizontal,
   chevron: ArrowUp01,
   close: Cancel01,
@@ -24,8 +26,10 @@ const controls = {
   download: Download01,
 };
 
-// These Stroke Rounded icons use paths only. Colour and weight follow the button.
+// Colour and weight follow the button.
 export function icon(name) {
-  const paths = controls[name].map(([, { d }]) => `<path d="${d}"/>`).join("");
+  const paths = controls[name].map(([tag, { d, cx, cy, r }]) =>
+    tag === "circle" ? `<circle cx="${cx}" cy="${cy}" r="${r}"/>` : `<path d="${d}"/>`,
+  ).join("");
   return `<svg aria-hidden="true" viewBox="0 0 24 24">${paths}</svg>`;
 }

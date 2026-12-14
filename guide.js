@@ -132,8 +132,8 @@ export const waves = [
     chop: 0.66,
     peel: 1.12,
     view: [0.63, 0.13, 3.42],
-    detail:
-      "Waikīkī, Oʻahu. The crest spills gently down a long, sloping right.",
+    place: "Waikīkī, Oʻahu",
+    detail: "The crest spills slowly, leaving a long, gentle slope ahead of the foam.",
     icon: "M2 23C15 23 20 8 30 8Q36 8 37 12L40 11L42 15L45 14Q50 23 62 23 M28 12l4 1 2 3 4 1",
   },
   {
@@ -148,7 +148,8 @@ export const waves = [
     chop: 0.61,
     peel: 1.72,
     view: [0.99, 0.085, 3.72],
-    detail: "Outside Corner, Bali. A steep drop opens into a long left wall.",
+    place: "Outside Corner, Bali",
+    detail: "After a steep drop, a wall of water stretches left along the reef.",
     icon: "M2 23C12 22 16 5 30 5L42 5Q36 10 39 17T62 23",
   },
   {
@@ -163,8 +164,8 @@ export const waves = [
     chop: 0.83,
     peel: 1.06,
     view: [1.12, 0.062, 3.12],
-    detail:
-      "North Shore, Oʻahu. The lip pitches out over the reef, leaving a hollow tube on the left.",
+    place: "North Shore, Oʻahu",
+    detail: "Over the shallow reef, the lip curls around a pocket of air to form a barrel.",
     icon: breaks[2].icon,
   },
   {
@@ -180,8 +181,8 @@ export const waves = [
     chop: 1.16,
     peel: 0.85,
     view: [0.73, 0.18, 4.7],
-    detail:
-      "Pillar Point, California. The reef focuses the swell into a steep bowl that peels to the right.",
+    place: "Pillar Point, California",
+    detail: "A ridge on the seabed gathers the swell into a steep bowl that peels right.",
     icon: "M2 23Q15 24 22 17Q27 11 23 5C42 2 38 22 62 23M15 23Q26 23 28 15",
   },
   {
@@ -197,8 +198,8 @@ export const waves = [
     chop: 1,
     peel: 0.84,
     view: [0.16, 0.135, 6.08],
-    detail:
-      "Peʻahi, Maui. A submerged ridge concentrates swell. The peak splits into a right and a left.",
+    place: "Peʻahi, Maui",
+    detail: "The wave breaks at the peak first, then peels away in both directions.",
     icon: "M1 23Q12 23 20 14T32 7Q38 7 44 14T63 23M20 22Q29 8 32 8Q35 8 44 22",
   },
 ];
