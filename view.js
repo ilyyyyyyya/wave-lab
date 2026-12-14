@@ -83,6 +83,17 @@ export function getView(s, mode, aspect, film) {
     if (s.shape === "split") x = Math.max(0, f.pocket - 0.45 * s.peel);
     if (s.shape === "wall") x = -1.4;
     if (s.shape === "crumble") x = -0.44 - 0.44 * cos(a);
+    // Run ahead of the closing section and look back along the shoulder.
+    // Following the same cross-section all the way would trap the camera
+    // between the falling lip and the rising water in the trough.
+    const exit = {
+      barrel: 2.84, wall: 4.26, bowl: 2.38, split: 2.86,
+    }[s.shape];
+    const glide = exit
+      ? smooth(0.55, s.shape === "split" ? 0.682 : 0.734, f.phase)
+        * (1 - smooth(0.825, 0.99, f.phase))
+      : 0;
+    if (glide) x = mix(x, exit, glide);
     const row = profile(s, f, x),
       base = row[7];
     let z =
@@ -114,7 +125,11 @@ export function getView(s, mode, aspect, film) {
       barrel: 0.16 * portrait,
       bowl: 0.16 * portrait,
     };
-    const aim = 0.12 + 0.085 * sin(a * 2) + pan - (towardFace[s.shape] || 0);
+    const turn = glide * smooth(0.665, 0.755, f.phase);
+    z += turn * 1.46 * f.scale;
+    y += turn * 0.23;
+    const aim = 0.12 + 0.085 * sin(a * 2) + pan
+      - (towardFace[s.shape] || 0) - 0.85 * glide - 1.46 * turn;
     return {
       pos: [x, y, z],
       target: [

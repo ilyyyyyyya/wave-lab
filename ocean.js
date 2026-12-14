@@ -273,6 +273,14 @@ void main(){
    float toe=mix(4.35,2.18,broken)+.98*wrinkle+.44*rough+.18*grit;
    white=broken*smoothstep(toe-.5,toe+.46,q)*(1.-smoothstep(4.81,5.26,q));
  }
+ // Once the roller passes, aerated water spreads ahead of it and
+ // breaks into streaks while the next swell builds behind it.
+ if(spilling<.5) {
+   float elapsed=smoothstep(.67,.94,phase);
+   float toe=smoothstep(-.26,.4,z/scale-.26+wrinkle+.52*rough);
+   white*=1.-elapsed*(.91-.58*toe+.41*wrinkle);
+   bubbles.y+=.74*elapsed*white*toe;
+ }
  float crestBump=(wrinkle*.037+rough*.017+grit*.006)*chop;
   crestBump*=1.-.91*seaCoord.z;
  float bump=crestBump+surge+lip*(rough*.038+grit*.021)+(abs(rough)*.042+grit*.022+wrinkle*.115)*white*mix(1.,.25,spilling);

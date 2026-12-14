@@ -193,6 +193,26 @@ test("An airborne lip makes no splash, then the impact reaches the trough and su
   assert.equal(landing(row("barrel", -0.5, 0.05))[2], 0);
   assert.ok(row("barrel", -0.5, 0.83)[39] > 0.9);
 });
+test("The closeout moves along the crest, then leaves a low roller", () => {
+  for (const shape of ["wall", "barrel", "bowl", "split"]) {
+    let previous = 0;
+    for (const x of shape === "split" ? [1, 1.5] : [0.5, 1]) {
+      let contact, collapse;
+      for (let frame = 500; frame <= 865; frame++) {
+        const r = row(shape, x, frame / 1000);
+        if (landing(r)[2] > 0.55) contact ??= frame;
+        if (r[39] > 0.4) collapse ??= frame;
+      }
+      assert.ok(contact < collapse, shape + " must hit before collapsing");
+      assert.ok(collapse > previous, shape + " must close down the line");
+      previous = collapse;
+      const spent = row(shape, x, 0.85);
+      assert.ok(spent[31] < row(shape, x, 0.55)[31] * 0.45, shape);
+      assert.ok(landing(spent)[2] < 0.01, shape);
+      assert.ok(row(shape, x, 0.98)[39] < 0.01, shape);
+    }
+  }
+});
 test("Spray remembers past impacts through reverse scrubbing, looping and frame skips", () => {
   const s = waves.find((w) => w.shape === "barrel");
   const trace = (phase) =>

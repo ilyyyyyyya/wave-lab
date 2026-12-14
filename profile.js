@@ -38,10 +38,7 @@ export function envelope(s) {
     peak,
     pocket,
     strength,
-    // Let the head of the wave crumble before the next swell builds.
-    release: s.shape
-      ? smooth(0.56, 0.84, phase) * (1 - smooth(0.87, 1, phase))
-      : 0,
+    phase,
     scale,
     impact: smooth(0.5, 1, strength) * smooth(0.1, 0.85, peak),
   };
@@ -96,6 +93,17 @@ function spillingProfile(s, { a, peak, pocket, scale }, x, buf, idx) {
   return buf;
 }
 
+// At the end of a plunge the hollow pinches shut at the waterline.
+// The remaining volume rolls shoreward in a low, rounded front.
+const roller = [
+  3, 0.185, 2.45, 0.185, 1.72, 0.09, 1.52, 0.09,
+  1.43, 0.09, 1.4, 0.11, 1.38, 0.12,
+  1.36, 0.13, 1.34, 0.14, 1.32, 0.14,
+  1.31, 0.14, 1.3, 0.13, 1.29, 0.12,
+  1.31, 0.47, 1.21, 0.81, 0.91, 0.81,
+  0.53, 0.81, -1.98, 0.185, -4.25, 0.185,
+];
+
 export function profile(s, frame, x, buf = new Float32Array(40), idx = 0) {
   if (s.shape === "crumble") return spillingProfile(s, frame, x, buf, idx);
   const { a, peak, pocket, strength, scale } = frame;
@@ -125,15 +133,34 @@ export function profile(s, frame, x, buf = new Float32Array(40), idx = 0) {
   const breaking = shape
     ? smooth(0.13, 0.47, strength) * smooth(0.05, 0.39, peak)
     : smooth(0.2, 0.47, strength);
-  const release = frame.release * smooth(1.5, -0.14, side);
-  const spill = mix(falling * breaking, 1, release);
-  const bend =
+  // The last section closes along the reef. Time the front in fixed crest
+  // coordinates, so ripples and the moving camera cannot reverse its travel.
+  const t = frame.phase;
+  const along = split ? Math.hypot(x, 0.09) : x;
+  const delay = shape === "wall" ? 0.035 * x : 0.062 * along;
+  const age = t - (split ? 0.565 : 0.641) - clamp(delay, -0.055, 0.108)
+    - 0.008 * sin(4.3 * x + 0.2) - 0.004 * sin(9.1 * x);
+  const edge = shape === "wall" ? 3.45 : shape === "bowl" ? 1.68 : 2.25;
+  const active = shape
+    ? smooth(edge + 0.55, edge - 0.57, along) * smooth(-4.45, -2.25, x)
+    : 0;
+  const spent = smooth(0.84, 0.96, t);
+  const closing = active * smooth(-0.066, 0.006, age) * (1 - spent);
+  const plunge = closing * smooth(0.38, 0.73, s.curl) * (1 - smooth(0.79, 0.85, t));
+  // Hold the toe down through contact. The roof falls only after the lip
+  // hits, and the face loses height behind the advancing whitewater.
+  const release = active * smooth(0.012, 0.105, age);
+  const spill = mix(falling * breaking, 1, release) * (1 - spent);
+  const earlySpill = falling * breaking * (1 - spent);
+  const bend0 =
     smooth(2.15, -0.22, side) * clamp(strength * 1.45) * mix(0.41, 1, hollow);
-  const throwLen = clamp(
+  const bend = mix(bend0, 1, plunge);
+  const freeThrow = clamp(
     strength * (0.23 + 0.96 * smooth(1.31, -1.46, side)),
     0,
     1.14,
   );
+  const throwLen = mix(freeThrow, Math.max(1.064, freeThrow), plunge);
   const lip = throwLen * throwLen;
 
   const lump =
@@ -153,7 +180,13 @@ export function profile(s, frame, x, buf = new Float32Array(40), idx = 0) {
   if (shape === "wall")
     rise = (0.79 + 0.21 * peak) * (0.99 + lump * 0.48) * (1 - 0.19 * spill);
   if (shape === "bowl") rise *= 0.77 + 0.5 * bowl;
-  if (shape) rise *= (s.h / 3) ** 0.63 * (1 - 0.43 * release);
+  if (shape) {
+    const decay = Math.max(
+      smooth(0.025, 0.205, age) * active,
+      0.84 * smooth(split ? 0.61 : 0.675, 0.835, t),
+    ) * (1 - smooth(0.918, 1, t));
+    rise *= (s.h / 3) ** 0.63 * (1 - 0.87 * decay);
+  }
   const away = smooth(3.2, 7.95, Math.abs(x));
   let lean =
     0.06 * sin(2.91 * x + 9 * a) +
@@ -161,13 +194,18 @@ export function profile(s, frame, x, buf = new Float32Array(40), idx = 0) {
     (0.075 * side * side) / (1 + 0.07 * side * side);
   if (shape === "bowl") lean -= 0.37 * bowl;
   if (shape === "split") lean = 0.18 - 0.15 * Math.hypot(x, 0.09) + 0.12 * lean;
-  lean += 0.62 * release;
+  lean += (0.21 * release + 0.34 * smooth(0.08, 0.245, age) * active) * (1 - spent);
   const base = 0.185;
   const rr = scale * (1 + 0.045 * sin(2 * x + 6 * a));
+  const roll = release * (1 - spent);
   // Shore, trough, steep face, hollow, underside, falling lip, outer crest and backslope.
   function point(j, z, y, z2, y2, z3, y3) {
-    const u = mix(mix(z, z2, bend), z3, spill);
-    const v = mix(mix(y, y2, bend), y3, spill);
+    let u = mix(mix(z, z2, bend), z3, earlySpill);
+    let v = mix(mix(y, y2, bend), y3, earlySpill);
+    if (roll > 0) {
+      u = mix(u, roller[2 * j], roll);
+      v = mix(v, roller[2 * j + 1], roll);
+    }
     buf[idx + 2 * j] = mix(lean + rr * u, 0.5 + (1 - j / 18) * 6 - 3, away);
     buf[idx + 2 * j + 1] = mix(base + (v - base) * rise, base, away);
   }
@@ -207,7 +245,7 @@ export function profile(s, frame, x, buf = new Float32Array(40), idx = 0) {
   point(16, -2.72, 1, -1.05, 1, -0.81, 1);
   point(17, -3.5, 0.185, -2.0, 0.185, -2.22, 0.185);
   point(18, -5, 0.185, -4.2, 0.185, -4.25, 0.185);
-  buf[idx + 38] = throwLen * (1 - away);
+  buf[idx + 38] = throwLen * (1 - away) * (1 - roll);
   buf[idx + 39] = spill * (1 - away);
   return buf;
 }

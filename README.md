@@ -34,9 +34,9 @@ The Hawaiʻi field notes describe individual waves. The model uses them to disti
 
 The real-world size notes use local descriptions of [Queen’s](https://www.hawaiiansouthshore.com/blogs/waves-of-the-south-shore-series/surf-guide-series-queens-hawaii) and [Outside Corner](https://www.surfline.com/surf-news/spot-check-uluwatu/25739). Surfline gives preferred face heights of 8 to 20 ft at [Pipeline](https://www.surfline.com/surf-news/mechanics-how-pipeline-breaks-oahu-surf/40481) and over 20 ft at [Mavericks](https://www.surfline.com/surf-news/mechanics-of-mavericks-california-big-wave-xl-wave-break/46358), rounded to metres here. [NASA’s account of Jaws](https://science.nasa.gov/earth/earth-observatory/mauis-iconic-waves-149818/) describes an extreme of about 20 m.
 
-### Mavericks
+### Water and whitecaps
 
-[Open Mavericks](https://wavelab.ilyyya.com/#mavericks) and try Waterline under Settings. The incoming swell, crossing wind waves and short ripples travel at different speeds. The Storm light shines through the lip. The other four breaks keep their original water.
+Try Waterline at [Mavericks](https://wavelab.ilyyya.com/#mavericks), then at [Queen’s](https://wavelab.ilyyya.com/#queens). All five breaks use the same ocean renderer. The incoming swell, crossing wind waves and short ripples travel at different speeds. Each break’s default height sets the scale of those waves. Adjusting the height of the main breaker keeps the surrounding water moving continuously.
 
 The design of [nanameru-dev’s Ocean](https://github.com/nanameru-dev/ocean-waves-cpp) inspired the three scales of water, whitecaps and backlighting. Wave Lab uses its own WebGL 2 implementation. In `spectrum.js`, 448 wave components fill three repeating patches. Each uses a whole number of cycles in space and time so the animation loops. Each frame reconstructs compression now and at two earlier instants to leave fading foam behind the steepest crests. The central breaker still follows the same cross-section as Slice. The spectrum and lighting are artistic choices.
 
@@ -55,6 +55,8 @@ Queen’s uses a gently sloping profile. The whitewater can run down the face wi
 profile.js builds a cross-section from six connected cubic curves. A moving parameter controls the transition between an unbroken shoulder, a plunging lip and spent foam. The same curves drive the GPU mesh, spray emitters, camera and annotated section. The geometry is expressed in nominal wave heights. The 3D break has no fluid solver, surveyed seabed or prediction of a real break. ocean.js uses a procedural slope texture, animated surface displacement, directional scattering, sky reflections and a second camera at the sun. A depth map estimates how much water the sunlight has crossed to reach the face and spray. Light absorption is approximate. Opposite points of the falling sheet give a local estimate of its thickness. The barrel reflects a simplified opening to the sky.
 
 The lip meets the water where the modelled tip crosses the receiving surface. Seven samples over the last tenth of a cycle drive a first splash, a delayed rebound and drifting patches of bubbles. Recomputing these samples from the playhead makes the effects repeatable when scrubbing and saving a film. The timing and strength are illustrative. The sequence draws on [laboratory measurements of plunging breakers](https://www.cambridge.org/core/journals/journal-of-fluid-mechanics/article/plunging-breakers-part-1-analysis-of-an-ensemble-of-wave-profiles/9DA630A5718361A3579618BB022B8F35).
+
+At the end of the ride, each part of the crest tips over at a slightly different time. The barrel pinches shut, a low front of whitewater moves shoreward and the foam thins as the next swell arrives. In Ride the camera moves out onto the open shoulder as the wave closes. Queen’s keeps its gently spilling profile.
 
 ## Build
 
