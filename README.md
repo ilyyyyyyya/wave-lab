@@ -12,8 +12,8 @@ Lovis Odin’s [Cloud Lab](https://cloud-lab-lovis.vercel.app/) inspired the cam
 
 - **Breaks** shows five locations. Choosing a break restores its camera, light and wave settings.
 - **Lighting** lets you see the current wave under seven different skies.
-- **Motion** offers four camera positions, playback speed and pause. Space also pauses playback.
-- **Inspect** follows a cross-section through the moving wave. **Adjust** changes the height scale, curl, surface texture and spray. Reset wave restores the four settings for this break.
+- **Settings** brings together camera angles, speed, playback, height, curl, texture and spray. Reset wave restores the four wave controls. With Reduce Motion enabled, tap **Play wave** to start.
+- On a phone, open **Settings** to switch between Orbit, Ride and Slice. On a larger screen you can switch at the top.
 - In Orbit, drag to turn and scroll or pinch to zoom. In Ride, look around from water level. In Slice, drag sideways to move the cut along the crest. The O, R and S keys switch between these views.
 - Drag along the thin white line at the bottom to move through the wave or the film.
 
@@ -33,7 +33,7 @@ The Hawaiʻi field notes describe individual waves. The model uses them to disti
 
 ### Mavericks
 
-[Open Mavericks](https://wavelab.ilyyya.com/#mavericks) and try Waterline under Motion. The incoming swell, crossing wind waves and short ripples travel at different speeds. The Storm light shines through the lip. The other four breaks keep their original water.
+[Open Mavericks](https://wavelab.ilyyya.com/#mavericks) and try Waterline under Settings. The incoming swell, crossing wind waves and short ripples travel at different speeds. The Storm light shines through the lip. The other four breaks keep their original water.
 
 The design of [nanameru-dev’s Ocean](https://github.com/nanameru-dev/ocean-waves-cpp) inspired the three scales of water, whitecaps and backlighting. Wave Lab uses its own WebGL 2 implementation. In `spectrum.js`, 448 wave components fill three repeating patches. Each uses a whole number of cycles in space and time so the animation loops. Each frame reconstructs compression now and at two earlier instants to leave fading foam behind the steepest crests. The central breaker still follows the same cross-section as Slice. The spectrum and lighting are artistic choices.
 
@@ -45,7 +45,7 @@ The silent film runs for 24 seconds at 24 frames per second. The window orientat
 
 ## How it works
 
-main.js and view.js control the camera, timeline and film. guide.js holds the wave and lighting presets. lab-controls.js connects the menus to the simulation. Each preview comes from the WebGL scene. inspect.js draws the cross-section from the same curves as the water.
+main.js and view.js control the camera, timeline and film. guide.js holds the wave and lighting presets. lab-controls.js connects the menus to the simulation. Each preview comes from the WebGL scene. The small wave diagram uses the same curves as the water.
 
 Queen’s uses a gently sloping profile. The whitewater can run down the face without moving the entire crest or pulling the camera with it.
 
